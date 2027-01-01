@@ -6,16 +6,15 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.widget.Button
+import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import com.google.android.material.button.MaterialButton
 
-/**
- * Start screen. Shows the app name, saved choices, which features can run,
- * and Start session. A session can start even if some permissions are off.
- */
+/** Start screen: session status, permissions ticks, and Start session. */
 class StartActivity : AppCompatActivity() {
 
     private lateinit var prefs: AppPrefs
@@ -36,20 +35,20 @@ class StartActivity : AppCompatActivity() {
         session = SessionController(this)
         prefs.saveDefaultsIfNeeded()
 
-        findViewById<Button>(R.id.buttonStartSession).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonStartSession).setOnClickListener {
             startSessionFromScreen()
         }
-        findViewById<Button>(R.id.buttonStopSession).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonStopSession).setOnClickListener {
             session.stopSession()
             showStatus()
         }
-        findViewById<Button>(R.id.buttonPermissions).setOnClickListener {
+        findViewById<View>(R.id.buttonPermissions).setOnClickListener {
             PermissionHelper.openGuide(this)
         }
-        findViewById<Button>(R.id.buttonSetup).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonSetup).setOnClickListener {
             startActivity(Intent(this, SetupActivity::class.java))
         }
-        findViewById<Button>(R.id.buttonSettings).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
     }
@@ -82,13 +81,14 @@ class StartActivity : AppCompatActivity() {
         }
         session.startSession()
         showStatus()
-        Toast.makeText(this, R.string.session_started, Toast.LENGTH_LONG).show()
+        Toast.makeText(this, R.string.session_started, Toast.LENGTH_SHORT).show()
     }
 
     private fun showStatus() {
-        findViewById<TextView>(R.id.textSummary).text = prefs.summaryText()
-        findViewById<TextView>(R.id.textPermissionStatus).text =
-            PermissionHelper.featureSummary(this)
+        findViewById<TextView>(R.id.textSummary).text = prefs.shortSummary()
+        showTick(R.id.iconA11y, PermissionHelper.isAccessibilityOn(this))
+        showTick(R.id.iconNotify, PermissionHelper.isNotificationListenerOn(this))
+        showTick(R.id.iconOverlay, PermissionHelper.canDrawOverlay(this))
 
         val running = prefs.sessionIsActive()
         val status = if (running) {
@@ -100,7 +100,15 @@ class StartActivity : AppCompatActivity() {
             getString(R.string.session_idle)
         }
         findViewById<TextView>(R.id.textSessionStatus).text = status
-        findViewById<Button>(R.id.buttonStartSession).isEnabled = !running
-        findViewById<Button>(R.id.buttonStopSession).isEnabled = running
+        findViewById<MaterialButton>(R.id.buttonStartSession).visibility =
+            if (running) View.GONE else View.VISIBLE
+        findViewById<MaterialButton>(R.id.buttonStopSession).visibility =
+            if (running) View.VISIBLE else View.GONE
+    }
+
+    private fun showTick(id: Int, on: Boolean) {
+        val icon = findViewById<ImageView>(id)
+        icon.setImageResource(if (on) R.drawable.ic_status_on else R.drawable.ic_status_off)
+        icon.contentDescription = getString(if (on) R.string.permission_ready else R.string.permission_needed)
     }
 }

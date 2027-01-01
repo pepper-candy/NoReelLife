@@ -67,36 +67,6 @@ object PermissionHelper {
         context.startActivity(intent)
     }
 
-    /** Plain list for the start screen: available vs waiting. */
-    fun featureSummary(context: Context): String {
-        val a11y = isAccessibilityOn(context)
-        val notify = isNotificationListenerOn(context)
-        val overlay = canDrawOverlay(context)
-        return buildString {
-            appendLine(
-                if (a11y) {
-                    context.getString(R.string.feature_a11y_on)
-                } else {
-                    context.getString(R.string.feature_a11y_off)
-                }
-            )
-            appendLine(
-                if (notify) {
-                    context.getString(R.string.feature_notify_on)
-                } else {
-                    context.getString(R.string.feature_notify_off)
-                }
-            )
-            append(
-                if (overlay) {
-                    context.getString(R.string.feature_overlay_on)
-                } else {
-                    context.getString(R.string.feature_overlay_off)
-                }
-            )
-        }
-    }
-
     fun openAccessibilitySettings(context: Context) {
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

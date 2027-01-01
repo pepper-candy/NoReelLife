@@ -141,45 +141,16 @@ class AppPrefs(context: Context) {
             .apply()
     }
 
-    /** Plain-English summary for the start screen. */
-    fun summaryText(): String {
+    /** Short line for the start screen. */
+    fun shortSummary(): String {
         val allowed = mutableListOf<String>()
         if (allowStories) allowed.add("stories")
-        if (allowPostingStories) allowed.add("posting stories")
+        if (allowPostingStories) allowed.add("posting")
         if (allowDms) allowed.add("DMs")
-        if (allowOpeningReels) allowed.add("opening Reels")
-
-        val allowedText = if (allowed.isEmpty()) {
-            "nothing extra"
-        } else {
-            allowed.joinToString(", ")
-        }
-
-        val reelsText = if (allowOpeningReels) {
-            "Opening Reels is allowed for this session."
-        } else {
-            "Opening Reels is not allowed."
-        }
-
-        return """
-This session
-Duration: $durationMinutes minutes
-Allowed: $allowedText
-$reelsText
-
-Settings
-No Reel should be clickable: ${onOff(noReelClickable)}
-Home feed: always allowed (that is how you reach DMs)
-A DM with a link counts as a normal message: ${onOff(dmLinkIsNormalMessage)}
-A shared post or shared Reel in a DM is spam: ${onOff(sharedReelInDmIsSpam)}
-Overlay timer is a soft reminder: ${onOff(overlayTimerIsSoftReminder)}
-Guide back to DMs is a soft reminder: ${onOff(guideBackToDmsIsSoftReminder)}
-Hide bait notifications: ${onOff(hideBaitNotifications)}
-Keep useful notifications such as DMs: ${onOff(keepUsefulNotifications)}
-        """.trim()
+        if (allowOpeningReels) allowed.add("Reels")
+        val allowedText = if (allowed.isEmpty()) "home feed" else allowed.joinToString(" · ")
+        return "$durationMinutes min · $allowedText"
     }
-
-    private fun onOff(value: Boolean): String = if (value) "on" else "off"
 
     companion object {
         private const val FILE_NAME = "noreellife_prefs"

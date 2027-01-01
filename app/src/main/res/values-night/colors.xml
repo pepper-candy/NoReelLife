@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="summary_background">#1B333B</color>
+    <color name="page">#101618</color>
+    <color name="card">#1A2326</color>
+    <color name="primary">#3CB8A8</color>
+    <color name="primary_dark">#101618</color>
+    <color name="accent">#3CB8A8</color>
+    <color name="on_primary">#10201E</color>
+    <color name="text_primary">#F3F6F5</color>
+    <color name="text_muted">#9AADAF</color>
+    <color name="stroke">#2C3A3D</color>
+    <color name="tick_fill">#3CB8A8</color>
+    <color name="tick_mark">#10201E</color>
+    <color name="off_ring">#6F8082</color>
+    <color name="summary_background">#1A2326</color>
 </resources>

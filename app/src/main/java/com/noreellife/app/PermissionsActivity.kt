@@ -1,37 +1,36 @@
 package com.noreellife.app
 
 import android.Manifest
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.google.android.material.button.MaterialButton
 
-/**
- * Step-by-step permission guide. One permission at a time: what it is for,
- * whether it is on, and whether that feature can run.
- *
- * Android will not turn these on for us. Each button opens the system page.
- * On a Vivo phone, also turn on Autostart so the service is not killed.
- */
+/** Permission rows with a tick or empty circle. Each button opens the system page. */
 class PermissionsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_permissions)
 
-        findViewById<Button>(R.id.buttonAccessibility).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonAccessibility).setOnClickListener {
             PermissionHelper.openAccessibilitySettings(this)
         }
-        findViewById<Button>(R.id.buttonNotificationListener).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonNotificationListener).setOnClickListener {
             PermissionHelper.openNotificationListenerSettings(this)
         }
-        findViewById<Button>(R.id.buttonOverlay).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonOverlay).setOnClickListener {
             PermissionHelper.openOverlaySettings(this)
         }
-        findViewById<Button>(R.id.buttonPostNotifications).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonPostNotifications).setOnClickListener {
             if (Build.VERSION.SDK_INT >= 33) {
                 ActivityCompat.requestPermissions(
                     this,
@@ -40,7 +39,13 @@ class PermissionsActivity : AppCompatActivity() {
                 )
             }
         }
-        findViewById<Button>(R.id.buttonBack).setOnClickListener { finish() }
+        findViewById<MaterialButton>(R.id.buttonBack).setOnClickListener { finish() }
+        findViewById<ImageButton>(R.id.buttonVivoInfo).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setMessage(R.string.permission_vivo_note)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
     }
 
     override fun onResume() {
@@ -50,34 +55,10 @@ class PermissionsActivity : AppCompatActivity() {
         val overlay = PermissionHelper.canDrawOverlay(this)
         val post = PermissionHelper.canPostNotifications(this)
 
-        showStep(
-            R.id.statusAccessibility,
-            R.id.featureAccessibility,
-            a11y,
-            R.string.feature_a11y_on,
-            R.string.feature_a11y_off
-        )
-        showStep(
-            R.id.statusNotificationListener,
-            R.id.featureNotification,
-            notify,
-            R.string.feature_notify_on,
-            R.string.feature_notify_off
-        )
-        showStep(
-            R.id.statusOverlay,
-            R.id.featureOverlay,
-            overlay,
-            R.string.feature_overlay_on,
-            R.string.feature_overlay_off
-        )
-        showStep(
-            R.id.statusPostNotifications,
-            R.id.featurePostNotifications,
-            post,
-            R.string.feature_post_on,
-            R.string.feature_post_off
-        )
+        showRow(R.id.iconAccessibility, R.id.buttonAccessibility, a11y)
+        showRow(R.id.iconNotification, R.id.buttonNotificationListener, notify)
+        showRow(R.id.iconOverlay, R.id.buttonOverlay, overlay)
+        showRow(R.id.iconPostNotifications, R.id.buttonPostNotifications, post)
 
         val focus = intent.getStringExtra(EXTRA_FOCUS)
         val banner = findViewById<TextView>(R.id.textNeededBanner)
@@ -93,33 +74,22 @@ class PermissionsActivity : AppCompatActivity() {
         } else {
             banner.visibility = View.GONE
         }
-
-        val next = when {
-            focus == PermissionHelper.FOCUS_ACCESSIBILITY && !a11y ->
-                getString(R.string.next_step_accessibility)
-            focus == PermissionHelper.FOCUS_NOTIFICATION && !notify ->
-                getString(R.string.next_step_notification)
-            focus == PermissionHelper.FOCUS_OVERLAY && !overlay ->
-                getString(R.string.next_step_overlay)
-            !a11y -> getString(R.string.next_step_accessibility)
-            !notify -> getString(R.string.next_step_notification)
-            !overlay -> getString(R.string.next_step_overlay)
-            !post -> getString(R.string.next_step_post)
-            else -> getString(R.string.next_step_done)
-        }
-        findViewById<TextView>(R.id.textCurrentStep).text = next
     }
 
-    private fun showStep(
-        statusId: Int,
-        featureId: Int,
-        on: Boolean,
-        available: Int,
-        waiting: Int
-    ) {
-        findViewById<TextView>(statusId).text =
-            getString(if (on) R.string.permission_on else R.string.permission_off)
-        findViewById<TextView>(featureId).text = getString(if (on) available else waiting)
+    private fun showRow(iconId: Int, buttonId: Int, on: Boolean) {
+        val icon = findViewById<ImageView>(iconId)
+        icon.setImageResource(if (on) R.drawable.ic_status_on else R.drawable.ic_status_off)
+        icon.contentDescription = getString(if (on) R.string.permission_ready else R.string.permission_needed)
+
+        val button = findViewById<MaterialButton>(buttonId)
+        button.text = getString(if (on) R.string.open else R.string.allow)
+        if (on) {
+            button.backgroundTintList = ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+            button.setTextColor(ContextCompat.getColor(this, R.color.primary))
+        } else {
+            button.backgroundTintList = ContextCompat.getColorStateList(this, R.color.primary)
+            button.setTextColor(ContextCompat.getColor(this, R.color.on_primary))
+        }
     }
 
     companion object {

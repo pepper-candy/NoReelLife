@@ -1,16 +1,13 @@
 package com.noreellife.app
 
 import android.os.Bundle
-import android.widget.Button
-import android.widget.CheckBox
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.switchmaterial.SwitchMaterial
 
-/**
- * Session setup: how long the session lasts, and what Instagram use is allowed.
- * Choices are saved as soon as they change.
- */
+/** Session length and what this session allows. Saved as you change it. */
 class SetupActivity : AppCompatActivity() {
 
     private lateinit var prefs: AppPrefs
@@ -25,27 +22,24 @@ class SetupActivity : AppCompatActivity() {
 
         showDuration()
 
-        findViewById<Button>(R.id.buttonMinus).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonMinus).setOnClickListener {
             prefs.durationMinutes = prefs.durationMinutes - 1
             showDuration()
         }
-        findViewById<Button>(R.id.buttonPlus).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonPlus).setOnClickListener {
             prefs.durationMinutes = prefs.durationMinutes + 1
             showDuration()
         }
 
-        bindCheck(R.id.checkStories, prefs.allowStories) { prefs.allowStories = it }
-        bindCheck(R.id.checkPostingStories, prefs.allowPostingStories) { prefs.allowPostingStories = it }
-        bindCheck(R.id.checkDms, prefs.allowDms) { prefs.allowDms = it }
-        bindCheck(R.id.checkOpeningReels, prefs.allowOpeningReels) { prefs.allowOpeningReels = it }
+        bindSwitch(R.id.checkStories, prefs.allowStories) { prefs.allowStories = it }
+        bindSwitch(R.id.checkPostingStories, prefs.allowPostingStories) { prefs.allowPostingStories = it }
+        bindSwitch(R.id.checkDms, prefs.allowDms) { prefs.allowDms = it }
+        bindSwitch(R.id.checkOpeningReels, prefs.allowOpeningReels) { prefs.allowOpeningReels = it }
 
-        findViewById<Button>(R.id.buttonSave).setOnClickListener {
-            // Values are already saved on each change. This just goes back.
-            finish()
-        }
-        findViewById<Button>(R.id.buttonStartFromSetup).setOnClickListener {
+        findViewById<MaterialButton>(R.id.buttonSave).setOnClickListener { finish() }
+        findViewById<MaterialButton>(R.id.buttonStartFromSetup).setOnClickListener {
             SessionController(this).startSession()
-            Toast.makeText(this, R.string.session_started, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.session_started, Toast.LENGTH_SHORT).show()
             finish()
         }
     }
@@ -54,8 +48,8 @@ class SetupActivity : AppCompatActivity() {
         durationLabel.text = getString(R.string.duration_minutes, prefs.durationMinutes)
     }
 
-    private fun bindCheck(id: Int, current: Boolean, onChange: (Boolean) -> Unit) {
-        val box = findViewById<CheckBox>(id)
+    private fun bindSwitch(id: Int, current: Boolean, onChange: (Boolean) -> Unit) {
+        val box = findViewById<SwitchMaterial>(id)
         box.isChecked = current
         box.setOnCheckedChangeListener { _, isChecked -> onChange(isChecked) }
     }

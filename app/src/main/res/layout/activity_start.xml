@@ -9,84 +9,127 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="20dp">
 
         <TextView
             android:id="@+id/textTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/app_name"
-            android:textAppearance="?attr/textAppearanceHeadline4"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/start_subtitle"
-            android:textAppearance="?attr/textAppearanceBody1" />
+            android:textAppearance="@style/TextAppearance.NoReelLife.Title" />
 
         <TextView
             android:id="@+id/textSessionStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:textAppearance="?attr/textAppearanceSubtitle1"
-            android:textStyle="bold" />
+            android:layout_marginTop="6dp"
+            android:textAppearance="@style/TextAppearance.NoReelLife.Muted" />
 
-        <TextView
-            android:id="@+id/textPermissionStatus"
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSession"
+            style="@style/Widget.NoReelLife.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:id="@+id/textSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.NoReelLife.Body" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonStartSession"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/start_session" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonStopSession"
+                    style="@style/Widget.NoReelLife.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/stop_session" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/buttonPermissions"
+            style="@style/Widget.NoReelLife.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/open_permissions"
+                    android:textAppearance="@style/TextAppearance.NoReelLife.Body" />
+
+                <ImageView
+                    android:id="@+id/iconA11y"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:contentDescription="@string/permission_accessibility_title"
+                    android:src="@drawable/ic_status_off" />
+
+                <ImageView
+                    android:id="@+id/iconNotify"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/permission_notification_title"
+                    android:src="@drawable/ic_status_off" />
+
+                <ImageView
+                    android:id="@+id/iconOverlay"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/permission_overlay_title"
+                    android:src="@drawable/ic_status_off" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textAppearance="?attr/textAppearanceBody2" />
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/textSummary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/summary_box"
-            android:padding="16dp"
-            android:textAppearance="?attr/textAppearanceBody2"
-            android:textIsSelectable="true" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonSetup"
+                style="@style/Widget.NoReelLife.Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/open_setup" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonStartSession"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/start_session" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonStopSession"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/stop_session"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonPermissions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/open_permissions"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonSetup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/open_setup" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonSettings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/open_settings"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonSettings"
+                style="@style/Widget.NoReelLife.Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/open_settings" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
