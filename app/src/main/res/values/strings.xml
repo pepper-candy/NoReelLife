@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">NoReelLife</string>
+    <string name="start_subtitle">Saved session choices and settings. This first version only stores them.</string>
+    <string name="open_setup">Set up this session</string>
+    <string name="open_settings">Settings</string>
+
+    <string name="setup_title">Session setup</string>
+    <string name="setup_intro">Choose what this session allows and how long it lasts. Changes are saved on the phone right away.</string>
+    <string name="duration_label">How long this session lasts</string>
+    <string name="duration_minutes">%d minutes</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+    <string name="allowed_label">What this session allows</string>
+    <string name="allow_stories">Stories</string>
+    <string name="allow_posting_stories">Posting stories</string>
+    <string name="allow_dms">DMs</string>
+    <string name="allow_opening_reels">Opening Reels (off by default)</string>
+    <string name="session_end_note">When the session time is up, a later version should end Instagram use. This version does not stop Instagram.</string>
+    <string name="save_and_back">Save and go back</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_intro">These are your taste defaults. You can change them. They are saved on the phone. This version does not hide notifications or show overlays yet.</string>
+    <string name="setting_no_reel_clickable">No Reel should be clickable</string>
+    <string name="setting_no_reel_clickable_hint">On by default. Turn this off if you want Reels to stay clickable.</string>
+    <string name="home_feed_note">The home feed stays allowed, because that is how you reach DMs. There is no setting that blocks the home feed.</string>
+    <string name="setting_dm_link_normal">A DM that contains a link counts as a normal message</string>
+    <string name="setting_dm_link_normal_hint">Even if the link points to a Reel, it is still a normal message.</string>
+    <string name="setting_shared_reel_spam">A shared post or shared Reel in a DM is spam</string>
+    <string name="setting_shared_reel_spam_hint">This is separate from a text message that contains a link.</string>
+    <string name="setting_overlay_soft">Overlay border timer is a soft reminder</string>
+    <string name="setting_overlay_soft_hint">A reminder that you are wasting time, not a lock that keeps you off the home feed.</string>
+    <string name="setting_guide_soft">Guide back to DMs is a soft reminder</string>
+    <string name="setting_guide_soft_hint">A reminder, not a lock that keeps you off the home feed.</string>
+    <string name="setting_hide_bait">Hide bait notifications later</string>
+    <string name="setting_hide_bait_hint">Reels and “someone liked your post” should be hidden in a later version. This version does not hide them yet.</string>
+    <string name="setting_keep_useful">Keep useful notifications such as DMs</string>
+    <string name="setting_keep_useful_hint">Useful notifications stay, unless you turn this off.</string>
+    <string name="back">Back</string>
+</resources>
