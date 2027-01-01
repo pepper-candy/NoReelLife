@@ -244,9 +244,8 @@ class OverlayTimerService : Service() {
             }
         }
         hideFeedCoverInternal()
-        val view = View(this)
-        FeedCover.bind(view)
-        val next = FeedCover.params(wm, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, bounds)
+        val view = FeedCover.createView(this)
+        val next = FeedCover.params(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, bounds)
         return try {
             wm.addView(view, next)
             coverView = view
@@ -255,19 +254,7 @@ class OverlayTimerService : Service() {
             restackClock(wm)
             true
         } catch (_: Exception) {
-            if (Build.VERSION.SDK_INT >= 31) {
-                next.flags = next.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
-            }
-            try {
-                wm.addView(view, next)
-                coverView = view
-                coverParams = next
-                lastCover.set(bounds)
-                restackClock(wm)
-                true
-            } catch (_: Exception) {
-                false
-            }
+            false
         }
     }
 

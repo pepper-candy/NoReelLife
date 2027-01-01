@@ -3,7 +3,6 @@ package com.noreellife.app
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -263,10 +262,8 @@ class InstagramGuardService : AccessibilityService() {
             }
         }
         hideFeedCoverNow()
-        val view = View(this)
-        FeedCover.bind(view)
+        val view = FeedCover.createView(this)
         val next = FeedCover.params(
-            wm,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             bounds
         )
@@ -276,16 +273,6 @@ class InstagramGuardService : AccessibilityService() {
             coverParams = next
             lastCover.set(bounds)
         } catch (_: Exception) {
-            if (Build.VERSION.SDK_INT >= 31) {
-                next.flags = next.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
-            }
-            try {
-                wm.addView(view, next)
-                coverView = view
-                coverParams = next
-                lastCover.set(bounds)
-            } catch (_: Exception) {
-            }
         }
     }
 
