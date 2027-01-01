@@ -8,11 +8,8 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 /**
  * Settings the user can change. Defaults match the requested taste.
  *
- * Nothing here hides notifications or draws an overlay yet.
- * The switches are stored so a later version can use them.
- *
- * There is no switch that blocks the home feed. The home feed stays allowed
- * because that is how DMs are reached.
+ * A session that is already running will use these values on the next screen read.
+ * There is no switch that blocks the home feed.
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -35,9 +32,13 @@ class SettingsActivity : AppCompatActivity() {
         }
         bindSwitch(R.id.switchOverlaySoft, prefs.overlayTimerIsSoftReminder) {
             prefs.overlayTimerIsSoftReminder = it
+            if (prefs.sessionIsActive()) {
+                OverlayTimerService.start(this)
+            }
         }
         bindSwitch(R.id.switchGuideSoft, prefs.guideBackToDmsIsSoftReminder) {
             prefs.guideBackToDmsIsSoftReminder = it
+            if (!it) SessionUiState.guideMessage = null
         }
         bindSwitch(R.id.switchHideBait, prefs.hideBaitNotifications) {
             prefs.hideBaitNotifications = it
