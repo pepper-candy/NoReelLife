@@ -6,7 +6,10 @@ import android.content.Intent
 /**
  * Starts and stops a session using the saved duration and allowed choices.
  *
- * When time is up, this sends the user to the Android home screen.
+ * Missing permissions do not block starting. Each feature runs only if
+ * its own permission is on.
+ *
+ * When time is up, this sends the user to the Android home screen if it can.
  * That leaves Instagram on screen. It does NOT force-stop Instagram.
  * Instagram may keep running in the background. A normal app is not
  * allowed to force-stop another app.
@@ -15,16 +18,10 @@ class SessionController(private val context: Context) {
 
     private val prefs = AppPrefs(context)
 
-    fun startSession(): Boolean {
-        if (!PermissionHelper.isAccessibilityOn(context) ||
-            !PermissionHelper.isNotificationListenerOn(context) ||
-            !PermissionHelper.canDrawOverlay(context)
-        ) {
-            return false
-        }
+    fun startSession() {
         prefs.startSessionClock()
+        // The timer service still runs the clock even if the overlay cannot be drawn.
         OverlayTimerService.start(context)
-        return true
     }
 
     fun stopSession() {
@@ -36,8 +33,8 @@ class SessionController(private val context: Context) {
     /**
      * Called when the timer reaches zero.
      *
-     * What this does: press Home (or open the Android home screen) so Instagram
-     * is no longer in front of the user.
+     * What this does: send the user to the Android home screen so Instagram
+     * is no longer in front.
      *
      * What this cannot do: force-stop Instagram, kill its process, or stop it
      * from running in the background.
@@ -51,11 +48,11 @@ class SessionController(private val context: Context) {
     }
 
     fun leaveInstagramToHomeScreen() {
-        // Strongest allowed way: the Accessibility Home action, same as tapping Home.
+        // Best option: Accessibility Home, same as tapping Home.
+        // If Accessibility is off, this is skipped and we use a home-screen intent instead.
         val usedAccessibility = InstagramGuardService.goToHomeScreen()
         if (usedAccessibility) return
 
-        // Backup if the accessibility service is not connected right now.
         val home = Intent(Intent.ACTION_MAIN)
         home.addCategory(Intent.CATEGORY_HOME)
         home.flags = Intent.FLAG_ACTIVITY_NEW_TASK

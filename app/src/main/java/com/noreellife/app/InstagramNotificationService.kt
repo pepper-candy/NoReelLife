@@ -8,6 +8,10 @@ import android.service.notification.StatusBarNotification
  * Hides Instagram bait notifications during a session, and keeps DMs
  * unless the saved setting says otherwise.
  *
+ * Needs Notification access. If that permission is off, this service
+ * is not connected, so bait notifications are not hidden. Other
+ * features can still run.
+ *
  * A DM that mentions a Reel is still a DM. The spam case is a shared
  * post / Reel inside Instagram, not this notification filter.
  */

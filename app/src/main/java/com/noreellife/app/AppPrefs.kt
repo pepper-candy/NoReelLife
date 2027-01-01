@@ -100,9 +100,11 @@ class AppPrefs(context: Context) {
     fun isDmFocusedSession(): Boolean = allowDms && !allowStories && !allowPostingStories
 
     /**
-     * Leave a Reel when the global toggle is on, or when this session does not allow Reels.
+     * Leave a Reel only when "No Reel should be clickable" is on.
+     * Turning that setting off must allow Reels, even if session setup
+     * has "Opening Reels" unchecked.
      */
-    fun shouldLeaveReel(): Boolean = noReelClickable || !allowOpeningReels
+    fun shouldLeaveReel(): Boolean = noReelClickable
 
     fun startSessionClock() {
         sessionEndsAtMillis = System.currentTimeMillis() + durationMinutes * 60_000L

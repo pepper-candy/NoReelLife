@@ -18,13 +18,14 @@ import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 
 /**
- * Shows a screen border with the remaining session time.
+ * Watches the session clock. If Display over other apps is on, it also
+ * draws a screen border with the remaining time.
  *
- * The overlay does not eat taps. It is a soft reminder that time is passing,
- * not a lock that keeps the user off the home feed.
+ * If that permission is off, the border is skipped. The clock still runs.
+ * The overlay does not eat taps. It is a soft reminder, not a lock.
  *
- * This service also watches the clock. When time is up, it asks the session
- * to send the user to the Android home screen. That is not a force-stop.
+ * When time is up, it asks the session to send the user to the Android
+ * home screen. That is not a force-stop.
  */
 class OverlayTimerService : Service() {
 

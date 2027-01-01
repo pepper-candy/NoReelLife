@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">NoReelLife</string>
-    <string name="start_subtitle">Start a session to limit Instagram using the choices below. Home feed stays allowed.</string>
+    <string name="start_subtitle">Start a session even if some permissions are off. Features that are on will run. Home feed stays allowed.</string>
     <string name="open_setup">Set up this session</string>
     <string name="open_settings">Settings</string>
     <string name="open_permissions">Turn on permissions</string>
@@ -8,9 +8,7 @@
     <string name="stop_session">Stop session</string>
     <string name="session_idle">No session is running.</string>
     <string name="session_running">Session running: %1$d:%2$02d left</string>
-    <string name="session_started">Session started. Open Instagram when you are ready.</string>
-    <string name="need_permissions_first">Turn on accessibility, notification access, and display-over-apps first.</string>
-    <string name="permission_summary">Accessibility: %1$s\nNotification access: %2$s\nDisplay over apps: %3$s</string>
+    <string name="session_started">Session started. Features that have permission will run. Open Instagram when you are ready.</string>
     <string name="permission_on">On</string>
     <string name="permission_off">Off</string>
 
@@ -32,7 +30,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_intro">These are your taste defaults. A running session uses them. This app does not block the home feed, and it does not hide short-drama or game ads.</string>
     <string name="setting_no_reel_clickable">No Reel should be clickable</string>
-    <string name="setting_no_reel_clickable_hint">On by default. When on, a Reel is left with Back, including a Reel opened from a DM.</string>
+    <string name="setting_no_reel_clickable_hint">On by default. This is the switch that leaves Reels with Back, including a Reel opened from a DM. Turn it off to allow Reels.</string>
     <string name="home_feed_note">The home feed stays allowed, because that is how you reach DMs. There is no setting that blocks the home feed.</string>
     <string name="setting_dm_link_normal">A DM that contains a link counts as a normal message</string>
     <string name="setting_dm_link_normal_hint">Even if the link points to a Reel, the message itself is not spam. Opening the Reel player is still a Reel.</string>
@@ -49,23 +47,39 @@
     <string name="back">Back</string>
 
     <string name="permissions_title">Permissions</string>
-    <string name="permissions_intro">NoReelLife cannot turn these on by itself. Open each system page and allow the app. Then return here. Status should say On.</string>
-    <string name="permission_accessibility_title">Accessibility</string>
+    <string name="permissions_intro">Do one step at a time. Open the system page, turn the permission on, then come back. A session can already run without every permission. Only that step’s feature waits until it is on.</string>
+    <string name="next_step_accessibility">Next step: Accessibility</string>
+    <string name="next_step_notification">Next step: Notification access</string>
+    <string name="next_step_overlay">Next step: Display over other apps</string>
+    <string name="next_step_post">Next step: this app’s own notifications</string>
+    <string name="next_step_done">All of these permissions are on.</string>
+    <string name="needed_accessibility">You tried a feature that reads the Instagram screen (leave a Reel, leave disallowed stories, or the DM reminder). That needs Accessibility. Other features can still run.</string>
+    <string name="needed_notification">You tried a feature that hides bait Instagram notifications. That needs Notification access. Other features can still run.</string>
+    <string name="needed_overlay">You tried the border timer or the on-screen DM reminder. That needs Display over other apps. Other features can still run.</string>
+    <string name="feature_a11y_on">Available: read Instagram, leave Reels with Back, leave disallowed stories, and press Home when time is up.</string>
+    <string name="feature_a11y_off">Waiting on Accessibility: read Instagram, leave Reels with Back, and leave disallowed stories. Time-up can still send you to the Android home screen.</string>
+    <string name="feature_notify_on">Available: hide bait Instagram notifications and keep DMs.</string>
+    <string name="feature_notify_off">Waiting on Notification access: hide bait Instagram notifications and keep DMs.</string>
+    <string name="feature_overlay_on">Available: border timer on the screen.</string>
+    <string name="feature_overlay_off">Waiting on Display over other apps: border timer on the screen.</string>
+    <string name="feature_post_on">Available: the small session notice that keeps the timer alive.</string>
+    <string name="feature_post_off">Waiting on this app’s notifications: the small session notice that keeps the timer alive.</string>
+    <string name="permission_accessibility_title">Step 1 — Accessibility</string>
     <string name="permission_accessibility_how">Settings → Additional settings → Accessibility → Installed services → NoReelLife → turn on. This lets the app read the Instagram screen and press Back or Home.</string>
     <string name="open_accessibility_settings">Open accessibility settings</string>
-    <string name="permission_notification_title">Notification access</string>
+    <string name="permission_notification_title">Step 2 — Notification access</string>
     <string name="permission_notification_how">Settings → Apps → Special app access → Notification access → NoReelLife → turn on. This lets the app hide bait Instagram notifications and keep DMs.</string>
     <string name="open_notification_settings">Open notification access</string>
-    <string name="permission_overlay_title">Display over other apps</string>
+    <string name="permission_overlay_title">Step 3 — Display over other apps</string>
     <string name="permission_overlay_how">Settings → Apps → Special app access → Display over other apps → NoReelLife → allow. This draws the border timer. Taps still go through to Instagram.</string>
     <string name="open_overlay_settings">Open display-over-apps</string>
-    <string name="permission_post_title">This app’s own notifications</string>
+    <string name="permission_post_title">Step 4 — This app’s own notifications</string>
     <string name="permission_post_how">Android 13 and newer need this so the session timer can stay running. This is not Instagram notification access.</string>
     <string name="ask_post_notifications">Allow session notification</string>
     <string name="permission_vivo_note">On a Vivo X300, also open NoReelLife in the app info screen and turn on Autostart, and set battery use to unrestricted. If Vivo kills the app, the timer and Back action will stop.</string>
 
     <string name="accessibility_description">NoReelLife reads the Instagram screen during a session so it can tell home feed, stories, DMs, and Reels apart. It can press Back to leave a Reel, and press Home when time is up. It cannot force-stop Instagram, and it does not block the home feed.</string>
-    <string name="guide_back_to_dms">This session is for DMs. Home feed is allowed so you can reach them.</string>
+    <string name="guide_back_to_dms">Go back to DMs. The home feed stays allowed.</string>
     <string name="overlay_time">%1$d:%2$02d left</string>
     <string name="session_notification_channel">Session timer</string>
     <string name="session_notification_title">NoReelLife session</string>

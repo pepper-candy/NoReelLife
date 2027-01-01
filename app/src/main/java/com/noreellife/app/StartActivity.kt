@@ -1,6 +1,8 @@
 package com.noreellife.app
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -8,9 +10,11 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 
 /**
- * Start screen. Shows the app name, saved choices, permissions, and Start session.
+ * Start screen. Shows the app name, saved choices, which features can run,
+ * and Start session. A session can start even if some permissions are off.
  */
 class StartActivity : AppCompatActivity() {
 
@@ -40,7 +44,7 @@ class StartActivity : AppCompatActivity() {
             showStatus()
         }
         findViewById<Button>(R.id.buttonPermissions).setOnClickListener {
-            startActivity(Intent(this, PermissionsActivity::class.java))
+            PermissionHelper.openGuide(this)
         }
         findViewById<Button>(R.id.buttonSetup).setOnClickListener {
             startActivity(Intent(this, SetupActivity::class.java))
@@ -69,31 +73,22 @@ class StartActivity : AppCompatActivity() {
     }
 
     private fun startSessionFromScreen() {
-        if (android.os.Build.VERSION.SDK_INT >= 33 && !PermissionHelper.canPostNotifications(this)) {
-            androidx.core.app.ActivityCompat.requestPermissions(
+        if (Build.VERSION.SDK_INT >= 33 && !PermissionHelper.canPostNotifications(this)) {
+            ActivityCompat.requestPermissions(
                 this,
-                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
                 33
             )
         }
-        if (!PermissionHelper.hasRequiredControls(this)) {
-            Toast.makeText(this, R.string.need_permissions_first, Toast.LENGTH_LONG).show()
-            startActivity(Intent(this, PermissionsActivity::class.java))
-            return
-        }
-        val started = session.startSession()
-        if (!started) {
-            Toast.makeText(this, R.string.need_permissions_first, Toast.LENGTH_LONG).show()
-            startActivity(Intent(this, PermissionsActivity::class.java))
-            return
-        }
+        session.startSession()
         showStatus()
-        Toast.makeText(this, R.string.session_started, Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.session_started, Toast.LENGTH_LONG).show()
     }
 
     private fun showStatus() {
         findViewById<TextView>(R.id.textSummary).text = prefs.summaryText()
-        findViewById<TextView>(R.id.textPermissionStatus).text = permissionSummary()
+        findViewById<TextView>(R.id.textPermissionStatus).text =
+            PermissionHelper.featureSummary(this)
 
         val running = prefs.sessionIsActive()
         val status = if (running) {
@@ -107,16 +102,5 @@ class StartActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.textSessionStatus).text = status
         findViewById<Button>(R.id.buttonStartSession).isEnabled = !running
         findViewById<Button>(R.id.buttonStopSession).isEnabled = running
-    }
-
-    private fun permissionSummary(): String {
-        val a11y = onOff(PermissionHelper.isAccessibilityOn(this))
-        val notify = onOff(PermissionHelper.isNotificationListenerOn(this))
-        val overlay = onOff(PermissionHelper.canDrawOverlay(this))
-        return getString(R.string.permission_summary, a11y, notify, overlay)
-    }
-
-    private fun onOff(value: Boolean): String {
-        return getString(if (value) R.string.permission_on else R.string.permission_off)
     }
 }

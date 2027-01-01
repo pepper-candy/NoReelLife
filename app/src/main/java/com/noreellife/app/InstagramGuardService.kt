@@ -8,10 +8,14 @@ import android.view.accessibility.AccessibilityNodeInfo
 /**
  * Reads the Instagram screen while a session is running, and acts on it.
  *
+ * Needs Accessibility. If that permission is off, this service is not
+ * connected, so none of these actions run. Other features can still run.
+ *
  * What this can do:
- * - Press Back to leave a Reel (including a Reel opened from a DM).
+ * - Press Back to leave a Reel when "No Reel should be clickable" is on.
  * - Press Back to leave stories / the story camera if this session does not allow them.
  * - Press Home when the session time is up.
+ * - Set a soft "go back to DMs" reminder. That reminder is not a lock.
  *
  * What this cannot do:
  * - Force-stop Instagram.
@@ -70,19 +74,20 @@ class InstagramGuardService : AccessibilityService() {
     }
 
     private fun applyRules(screen: IgScreen) {
-        // Home feed always stays allowed. Never press Back here.
-        if (screen == IgScreen.HOME_FEED) {
-            maybeGuideToDms(leftDms = true)
-            return
-        }
-
         if (screen == IgScreen.DMS) {
             SessionUiState.guideMessage = null
             return
         }
 
+        // Soft reminder only. Home feed stays allowed.
+        maybeGuideToDms()
+
+        if (screen == IgScreen.HOME_FEED) {
+            return
+        }
+
+        // This setting is the switch. Off means Reels are allowed.
         if (screen == IgScreen.REELS && prefs.shouldLeaveReel()) {
-            SessionUiState.guideMessage = null
             pressBackToLeave("Reel")
             return
         }
@@ -90,7 +95,6 @@ class InstagramGuardService : AccessibilityService() {
         if (screen == IgScreen.SHARED_FROM_DM) {
             val leaveShared = prefs.sharedReelInDmIsSpam || prefs.shouldLeaveReel()
             if (leaveShared) {
-                SessionUiState.guideMessage = null
                 pressBackToLeave("shared post or Reel from a DM")
             }
             return
@@ -105,18 +109,13 @@ class InstagramGuardService : AccessibilityService() {
             pressBackToLeave("posting stories")
             return
         }
-
-        maybeGuideToDms(leftDms = screen != IgScreen.DMS)
     }
 
     /**
-     * Soft reminder only. This never locks the user off the home feed.
+     * Shown when a DM-focused session leaves the DM page.
+     * Never presses Back or Home just to keep the user off the home feed.
      */
-    private fun maybeGuideToDms(leftDms: Boolean) {
-        if (!leftDms) {
-            SessionUiState.guideMessage = null
-            return
-        }
+    private fun maybeGuideToDms() {
         if (!prefs.guideBackToDmsIsSoftReminder) {
             SessionUiState.guideMessage = null
             return

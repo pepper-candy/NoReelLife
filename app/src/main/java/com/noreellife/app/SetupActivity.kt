@@ -1,6 +1,5 @@
 package com.noreellife.app
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.CheckBox
@@ -45,14 +44,8 @@ class SetupActivity : AppCompatActivity() {
             finish()
         }
         findViewById<Button>(R.id.buttonStartFromSetup).setOnClickListener {
-            val session = SessionController(this)
-            if (!PermissionHelper.hasRequiredControls(this)) {
-                Toast.makeText(this, R.string.need_permissions_first, Toast.LENGTH_LONG).show()
-                startActivity(Intent(this, PermissionsActivity::class.java))
-                return@setOnClickListener
-            }
-            session.startSession()
-            Toast.makeText(this, R.string.session_started, Toast.LENGTH_SHORT).show()
+            SessionController(this).startSession()
+            Toast.makeText(this, R.string.session_started, Toast.LENGTH_LONG).show()
             finish()
         }
     }

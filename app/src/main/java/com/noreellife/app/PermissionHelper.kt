@@ -2,6 +2,7 @@ package com.noreellife.app
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,12 +13,18 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Checks the three special Android permissions this app needs,
- * and opens the matching system screens so the user can turn them on.
+ * Checks each special permission on its own.
+ *
+ * A session can start even if some of these are off.
+ * Only the matching feature is skipped.
  *
  * A normal app cannot turn these on by itself. The user has to tap Allow.
  */
 object PermissionHelper {
+
+    const val FOCUS_ACCESSIBILITY = "accessibility"
+    const val FOCUS_NOTIFICATION = "notification"
+    const val FOCUS_OVERLAY = "overlay"
 
     fun canDrawOverlay(context: Context): Boolean = Settings.canDrawOverlays(context)
 
@@ -45,11 +52,49 @@ object PermissionHelper {
         return granted == android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
-    /** True when the controls can actually run. */
-    fun hasRequiredControls(context: Context): Boolean {
-        return isAccessibilityOn(context) &&
-            isNotificationListenerOn(context) &&
-            canDrawOverlay(context)
+    /**
+     * Open the permissions page, and highlight one permission if the user
+     * just tried a feature that needs it.
+     */
+    fun openGuide(context: Context, focus: String? = null) {
+        val intent = Intent(context, PermissionsActivity::class.java)
+        if (focus != null) {
+            intent.putExtra(PermissionsActivity.EXTRA_FOCUS, focus)
+        }
+        if (context !is Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
+    /** Plain list for the start screen: available vs waiting. */
+    fun featureSummary(context: Context): String {
+        val a11y = isAccessibilityOn(context)
+        val notify = isNotificationListenerOn(context)
+        val overlay = canDrawOverlay(context)
+        return buildString {
+            appendLine(
+                if (a11y) {
+                    context.getString(R.string.feature_a11y_on)
+                } else {
+                    context.getString(R.string.feature_a11y_off)
+                }
+            )
+            appendLine(
+                if (notify) {
+                    context.getString(R.string.feature_notify_on)
+                } else {
+                    context.getString(R.string.feature_notify_off)
+                }
+            )
+            append(
+                if (overlay) {
+                    context.getString(R.string.feature_overlay_on)
+                } else {
+                    context.getString(R.string.feature_overlay_off)
+                }
+            )
+        }
     }
 
     fun openAccessibilitySettings(context: Context) {
@@ -69,5 +114,4 @@ object PermissionHelper {
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }
-
 }
