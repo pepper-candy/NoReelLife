@@ -1,6 +1,7 @@
 package com.noreellife.app
 
 import android.graphics.Rect
+import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
@@ -10,6 +11,10 @@ import android.view.accessibility.AccessibilityNodeInfo
  * A full-screen Reel viewer is Reels even if Home is still selected.
  */
 object InstagramScreenReader {
+
+    private const val TAG = "NoReelLifeGuard"
+    private const val MAX_WALK_DEPTH = 24
+    private const val MAX_WALK_NODES = 350
 
     fun classify(
         root: AccessibilityNodeInfo,
@@ -21,6 +26,25 @@ object InstagramScreenReader {
         val ids = bits.idsBlob
         val selectedTab = bits.selectedBottomTab
 
+        val screen = classifyFromBits(bits, previous, dmLinkIsNormalMessage, blob, ids, selectedTab)
+        Log.d(
+            TAG,
+            "selectedTab=$selectedTab hasTopReelsTitle=${bits.hasTopReelsTitle} " +
+                "hasTopFriends=${bits.hasTopFriends} hasTopBack=${bits.hasTopBack} " +
+                "hasFullScreenCommentBar=${bits.hasFullScreenCommentBar} " +
+                "hasBottomNav=${bits.hasBottomNav} screen=$screen"
+        )
+        return screen
+    }
+
+    private fun classifyFromBits(
+        bits: Bits,
+        previous: IgScreen,
+        dmLinkIsNormalMessage: Boolean,
+        blob: String,
+        ids: String,
+        selectedTab: String?
+    ): IgScreen {
         // A full-screen Reel viewer is Reels even if Home is still selected.
         if (looksLikeFullScreenReelViewer(bits)) {
             return IgScreen.REELS
@@ -116,14 +140,17 @@ object InstagramScreenReader {
     }
 
     private fun looksLikeFullScreenReelViewer(bits: Bits): Boolean {
+        // Bottom tabs plus Home: this is the feed, including an inline Reel.
+        if (bits.hasBottomNav && bits.selectedBottomTab == "home") {
+            return false
+        }
         val ids = bits.idsBlob
         if (ids.contains("clips_viewer")) return true
         if (bits.hasTopBack && bits.hasTopReelsTitle) return true
-        // Viewer: Reels title at the top plus the wide "Add comment..." bar.
+        if (bits.hasBottomNav) return false
+        if (bits.hasTopReelsTitle && bits.hasTopFriends) return true
         if (bits.hasTopReelsTitle && bits.hasFullScreenCommentBar) return true
-        // Bottom tabs mean the home feed. Do not treat an inline Reel as the viewer.
-        if (bits.hasBottomNav && !bits.hasTopReelsTitle) return false
-        return bits.hasFullScreenCommentBar && (bits.hasTopBack || ids.contains("clips_"))
+        return bits.hasFullScreenCommentBar && bits.hasReelOverlay
     }
 
     private fun looksLikeStories(blob: String, ids: String, selectedTab: String?): Boolean {
@@ -150,8 +177,10 @@ object InstagramScreenReader {
         val topTitle: String,
         val hasTopBack: Boolean,
         val hasTopReelsTitle: Boolean,
+        val hasTopFriends: Boolean,
         val hasFullScreenCommentBar: Boolean,
-        val hasBottomNav: Boolean
+        val hasBottomNav: Boolean,
+        val hasReelOverlay: Boolean
     )
 
     private fun collect(root: AccessibilityNodeInfo): Bits {
@@ -162,15 +191,16 @@ object InstagramScreenReader {
         root.getBoundsInScreen(rootBounds)
         val bottomLine = rootBounds.top + (rootBounds.height() * 0.82).toInt()
         val topLine = rootBounds.top + (rootBounds.height() * 0.18).toInt()
-        val screenBottom = rootBounds.bottom
-        val wideEnough = (rootBounds.width() * 0.7).toInt()
+        val bottomBand = rootBounds.top + (rootBounds.height() * 0.80).toInt()
         var topTitle = ""
         var hasTopBack = false
         var hasTopReelsTitle = false
+        var hasTopFriends = false
         var hasFullScreenCommentBar = false
         var hasBottomNav = false
+        var hasReelOverlay = false
 
-        walk(root, 0, 14) { node ->
+        walk(root, 0, MAX_WALK_DEPTH, WalkBudget(MAX_WALK_NODES)) { node ->
             node.text?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
             node.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
             node.hintText?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
@@ -181,6 +211,7 @@ object InstagramScreenReader {
             val titleText = node.text?.toString().orEmpty()
             val desc = node.contentDescription?.toString().orEmpty()
             val hint = node.hintText?.toString().orEmpty()
+            val labelBlob = "$titleText $desc $hint".lowercase()
             if (bounds.top >= bottomLine) {
                 val label = "$desc $titleText".trim()
                 if (label.isNotBlank()) {
@@ -189,15 +220,17 @@ object InstagramScreenReader {
                 }
             }
             if (bounds.top <= topLine) {
-                val topLabel = "$titleText $desc".lowercase()
-                if (topLabel.contains("back") ||
-                    topLabel.contains("navigate up") ||
-                    topLabel.contains("返回")
+                if (labelBlob.contains("back") ||
+                    labelBlob.contains("navigate up") ||
+                    labelBlob.contains("返回")
                 ) {
                     hasTopBack = true
                 }
-                if (topLabel.contains("reels") || topLabel == "视频") {
+                if (labelBlob.contains("reels") || titleText.lowercase() == "视频") {
                     hasTopReelsTitle = true
+                }
+                if (labelBlob.contains("friends") || labelBlob.contains("好友")) {
+                    hasTopFriends = true
                 }
             }
             if (topTitle.isEmpty() &&
@@ -207,14 +240,14 @@ object InstagramScreenReader {
             ) {
                 topTitle = titleText.lowercase()
             }
-            val commentLike = id.contains("comment_composer") ||
-                (id.contains("clips_") && id.contains("comment")) ||
-                isAddCommentLabel("$titleText $hint $desc")
-            if (commentLike &&
-                bounds.width() >= wideEnough &&
-                bounds.bottom >= screenBottom - (rootBounds.height() * 0.18).toInt()
-            ) {
+            if (bounds.bottom >= bottomBand && isAddCommentLabel("$titleText $hint $desc")) {
                 hasFullScreenCommentBar = true
+            }
+            if (labelBlob.contains("likes") ||
+                labelBlob.contains("follow") ||
+                labelBlob.contains("original audio")
+            ) {
+                hasReelOverlay = true
             }
         }
 
@@ -223,6 +256,9 @@ object InstagramScreenReader {
         if (topTitle.contains("reels") || topTitle == "视频") {
             hasTopReelsTitle = true
         }
+        if (topTitle.contains("friends")) {
+            hasTopFriends = true
+        }
         return Bits(
             blob,
             idsBlob,
@@ -230,8 +266,10 @@ object InstagramScreenReader {
             topTitle,
             hasTopBack,
             hasTopReelsTitle,
+            hasTopFriends,
             hasFullScreenCommentBar,
-            hasBottomNav
+            hasBottomNav,
+            hasReelOverlay
         )
     }
 
@@ -269,23 +307,29 @@ object InstagramScreenReader {
         return mapped.firstOrNull()
     }
 
+    private class WalkBudget(var left: Int)
+
     private fun walk(
         node: AccessibilityNodeInfo,
         depth: Int,
         maxDepth: Int,
+        budget: WalkBudget,
         visit: (AccessibilityNodeInfo) -> Unit
     ) {
+        if (budget.left <= 0) return
+        budget.left--
         visit(node)
         if (depth >= maxDepth) return
         val count = node.childCount
         for (i in 0 until count) {
+            if (budget.left <= 0) return
             val child = try {
                 node.getChild(i)
             } catch (_: Exception) {
                 null
             } ?: continue
             try {
-                walk(child, depth + 1, maxDepth, visit)
+                walk(child, depth + 1, maxDepth, budget, visit)
             } finally {
                 child.recycle()
             }
