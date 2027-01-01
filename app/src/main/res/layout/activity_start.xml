@@ -210,5 +210,52 @@
                 android:layout_weight="1"
                 android:text="@string/open_settings" />
         </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardDebug"
+            style="@style/Widget.NoReelLife.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/debug_snapshot_title"
+                        android:textAppearance="@style/TextAppearance.NoReelLife.Body" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonCopySnapshot"
+                        style="@style/Widget.NoReelLife.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="0dp"
+                        android:text="@string/debug_snapshot_copy" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/textDebugSnapshot"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="monospace"
+                    android:textIsSelectable="true"
+                    android:textSize="12sp"
+                    android:textAppearance="@style/TextAppearance.NoReelLife.Muted" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>

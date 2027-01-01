@@ -8,12 +8,16 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.ContextThemeWrapper
+import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
+import android.widget.Toast
 import com.google.android.material.button.MaterialButton
 
 /**
@@ -32,6 +36,15 @@ class InstagramGuardService : AccessibilityService() {
     private var dismissedFor: IgScreen? = null
     @Volatile
     private var warningView: android.view.View? = null
+    @Volatile
+    private var warningText: String? = null
+    private var flagView: View? = null
+    private var flagParams: WindowManager.LayoutParams? = null
+    private var flagDragStartX = 0f
+    private var flagDragStartY = 0f
+    private var flagParamX = 0
+    private var flagParamY = 0
+    private var flagDragging = false
     private var coverView: View? = null
     private var coverParams: WindowManager.LayoutParams? = null
     private val lastCover = Rect()
@@ -40,12 +53,16 @@ class InstagramGuardService : AccessibilityService() {
         super.onServiceConnected()
         prefs = AppPrefs(this)
         instance = this
+        if (prefs.sessionIsActive()) {
+            main.post { showDebugFlag() }
+        }
     }
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
         removeWarningNow()
         hideFeedCoverNow()
+        hideDebugFlag()
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -65,17 +82,21 @@ class InstagramGuardService : AccessibilityService() {
         }
 
         val now = SystemClock.uptimeMillis()
-        if (now - lastEventAt < 180L) return
+        if (now - lastEventAt < A11Y_CHECK_MIN_MS) return
         lastEventAt = now
 
         if (!prefs.sessionIsActive()) {
             if (prefs.sessionRunning && prefs.remainingMillis() <= 0L) {
                 SessionController(this).endBecauseTimeUp()
             }
-            SessionUiState.guideMessage = null
             hideWarningInternal()
             hideFeedCover()
+            hideDebugFlag()
             return
+        }
+
+        if (flagView == null) {
+            main.post { showDebugFlag() }
         }
 
         val borrowed = resolveInstagramRoot() ?: return
@@ -142,19 +163,15 @@ class InstagramGuardService : AccessibilityService() {
         }
 
         if (screen == IgScreen.DMS && prefs.allowDms) {
-            SessionUiState.guideMessage = null
             hideWarningInternal()
             dismissedFor = null
             return
         }
 
-        if (screen != IgScreen.DMS) {
-            maybeGuideToDms()
-        } else {
-            SessionUiState.guideMessage = null
-        }
-
-        if (screen == IgScreen.HOME_FEED) {
+        if (screen == IgScreen.HOME_FEED ||
+            screen == IgScreen.STORY_POSTING ||
+            screen == IgScreen.PROFILE
+        ) {
             hideWarningInternal()
             dismissedFor = null
             return
@@ -189,14 +206,6 @@ class InstagramGuardService : AccessibilityService() {
         }
     }
 
-    private fun maybeGuideToDms() {
-        if (!prefs.guideBackToDmsIsSoftReminder || !prefs.isDmFocusedSession()) {
-            SessionUiState.guideMessage = null
-            return
-        }
-        SessionUiState.guideMessage = getString(R.string.guide_back_to_dms)
-    }
-
     private fun showWarning(screen: IgScreen, body: String) {
         main.post {
             if (warningView != null) return@post
@@ -224,6 +233,8 @@ class InstagramGuardService : AccessibilityService() {
             try {
                 (getSystemService(WINDOW_SERVICE) as WindowManager).addView(view, params)
                 warningView = view
+                warningText = body
+                restackDebugFlag()
                 Log.d(TAG, "warning shown screen=$screen reason=$body")
             } catch (_: Exception) {
                 warningView = null
@@ -235,9 +246,11 @@ class InstagramGuardService : AccessibilityService() {
         main.post {
             if (OverlayTimerService.showFeedCover(bounds)) {
                 hideFeedCoverNow()
+                restackDebugFlag()
                 return@post
             }
             showA11yFeedCover(bounds)
+            restackDebugFlag()
         }
     }
 
@@ -294,10 +307,160 @@ class InstagramGuardService : AccessibilityService() {
     private fun removeWarningNow() {
         val view = warningView ?: return
         warningView = null
+        warningText = null
         try {
             (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
         } catch (_: Exception) {
         }
+    }
+
+    private fun showDebugFlag() {
+        if (!prefs.sessionIsActive()) {
+            hideDebugFlag()
+            return
+        }
+        if (flagView != null) return
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val view = LayoutInflater.from(this).inflate(R.layout.overlay_debug_flag, null)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        )
+        params.gravity = Gravity.TOP or Gravity.START
+        if (prefs.hasSavedFlagSpot()) {
+            params.x = prefs.flagX
+            params.y = prefs.flagY
+        } else {
+            params.x = defaultFlagX()
+            params.y = defaultFlagY()
+        }
+        view.setOnTouchListener { _, event -> onFlagTouch(event) }
+        try {
+            wm.addView(view, params)
+            flagView = view
+            flagParams = params
+        } catch (_: Exception) {
+            flagView = null
+            flagParams = null
+        }
+    }
+
+    private fun hideDebugFlag() {
+        val view = flagView ?: return
+        flagView = null
+        flagParams = null
+        try {
+            (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
+        } catch (_: Exception) {
+        }
+    }
+
+    // Keep the flag above the warning so it can still be tapped.
+    private fun restackDebugFlag() {
+        val view = flagView ?: return
+        val params = flagParams ?: return
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        try {
+            wm.removeView(view)
+            wm.addView(view, params)
+        } catch (_: Exception) {
+            flagView = null
+            flagParams = null
+        }
+    }
+
+    private fun onFlagTouch(event: MotionEvent): Boolean {
+        val params = flagParams ?: return false
+        val view = flagView ?: return false
+        val slop = ViewConfiguration.get(this).scaledTouchSlop
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                flagDragStartX = event.rawX
+                flagDragStartY = event.rawY
+                flagParamX = params.x
+                flagParamY = params.y
+                flagDragging = false
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = (event.rawX - flagDragStartX).toInt()
+                val dy = (event.rawY - flagDragStartY).toInt()
+                if (!flagDragging && (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop)) {
+                    flagDragging = true
+                }
+                if (flagDragging) {
+                    params.x = flagParamX + dx
+                    params.y = flagParamY + dy
+                    try {
+                        (getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(view, params)
+                    } catch (_: Exception) {
+                    }
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (flagDragging) {
+                    prefs.flagX = params.x
+                    prefs.flagY = params.y
+                } else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    captureSnapshot()
+                }
+                flagDragging = false
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun captureSnapshot() {
+        val warningShowing = warningView != null
+        val warningBody = warningText
+        val previous = previousScreen
+        val borrowed = resolveInstagramRoot()
+        val text = if (borrowed == null) {
+            InstagramScreenReader.debugSnapshotNoWindow(previous, warningShowing, warningBody)
+        } else {
+            try {
+                InstagramScreenReader.debugSnapshot(
+                    borrowed.node,
+                    previous,
+                    prefs.dmLinkIsNormalMessage,
+                    warningShowing,
+                    warningBody
+                )
+            } catch (_: Exception) {
+                InstagramScreenReader.debugSnapshotNoWindow(previous, warningShowing, warningBody)
+            } finally {
+                if (borrowed.recycleAfter) {
+                    try {
+                        borrowed.node.recycle()
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        }
+        prefs.recordDebugSnapshot(text)
+        Log.d(TAG, text)
+        Toast.makeText(this, R.string.debug_snapshot_saved, Toast.LENGTH_SHORT).show()
+    }
+
+    // Left side, below the camera / status bar. Not top-center.
+    private fun defaultFlagX(): Int = dp(16)
+
+    private fun defaultFlagY(): Int = statusBarHeight() + dp(56)
+
+    private fun statusBarHeight(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) resources.getDimensionPixelSize(id) else dp(48)
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
     }
 
     private data class BorrowedRoot(
@@ -307,6 +470,7 @@ class InstagramGuardService : AccessibilityService() {
 
     companion object {
         private const val TAG = "NoReelLifeGuard"
+        const val A11Y_CHECK_MIN_MS = 5000L
 
         @Volatile
         private var instance: InstagramGuardService? = null
@@ -320,6 +484,14 @@ class InstagramGuardService : AccessibilityService() {
         fun hideFeedCover() {
             instance?.hideFeedCover()
             OverlayTimerService.hideFeedCover()
+        }
+
+        fun showDebugFlag() {
+            instance?.main?.post { instance?.showDebugFlag() }
+        }
+
+        fun hideDebugFlag() {
+            instance?.main?.post { instance?.hideDebugFlag() }
         }
     }
 }

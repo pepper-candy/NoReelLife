@@ -10,7 +10,7 @@ import android.view.View
 import android.view.WindowManager
 
 /**
- * Middle-of-screen frost over home-feed posts.
+ * Solid black cover over home-feed posts.
  * Stories, the top bar, and the bottom tabs stay clear.
  * Touches pass through so the feed can still scroll.
  */
@@ -34,7 +34,7 @@ object FeedCover {
         return params
     }
 
-    fun createView(context: Context): View = FrostView(context)
+    fun createView(context: Context): View = BlackoutView(context)
 
     fun place(params: WindowManager.LayoutParams, bounds: Rect) {
         params.x = bounds.left
@@ -44,19 +44,13 @@ object FeedCover {
     }
 }
 
-/** Translucent frost. Not a dark sheet, and not a window blur-behind. */
-private class FrostView(context: Context) : View(context) {
-    private val wash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x99F7F4F8.toInt()
-    }
-    private val haze = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x55E8DFF0.toInt()
+/** Opaque black. Touches still pass through. */
+private class BlackoutView(context: Context) : View(context) {
+    private val fill = Paint().apply {
+        color = 0xFF000000.toInt()
     }
 
     override fun onDraw(canvas: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        canvas.drawRect(0f, 0f, w, h, wash)
-        canvas.drawRect(0f, 0f, w, h, haze)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
     }
 }

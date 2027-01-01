@@ -45,6 +45,7 @@ class InstagramNotificationService : NotificationListenerService() {
         }
 
         if (prefs.hideBaitNotifications && looksLikeBait(combined)) {
+            InceptionLog.saveHiddenBait(this, sbn)
             hide(sbn)
         }
     }

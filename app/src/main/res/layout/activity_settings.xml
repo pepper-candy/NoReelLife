@@ -17,6 +17,13 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_title"
+                android:textAppearance="@style/TextAppearance.NoReelLife.Title" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonBack"
                 style="@style/Widget.NoReelLife.Button.Secondary"
@@ -24,18 +31,6 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:text="@string/back" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/settings_title"
-                android:textAppearance="@style/TextAppearance.NoReelLife.Title" />
-
-            <View
-                android:layout_width="72dp"
-                android:layout_height="1dp" />
         </LinearLayout>
 
         <com.google.android.material.card.MaterialCardView

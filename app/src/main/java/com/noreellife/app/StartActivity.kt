@@ -1,6 +1,8 @@
 package com.noreellife.app
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -61,10 +63,13 @@ class StartActivity : AppCompatActivity() {
             PermissionHelper.openGuide(this)
         }
         findViewById<MaterialButton>(R.id.buttonSetup).setOnClickListener {
-            startActivity(Intent(this, SetupActivity::class.java))
+            startActivity(Intent(this, InceptionActivity::class.java))
         }
         findViewById<MaterialButton>(R.id.buttonSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<MaterialButton>(R.id.buttonCopySnapshot).setOnClickListener {
+            copyLatestSnapshot()
         }
     }
 
@@ -143,6 +148,21 @@ class StartActivity : AppCompatActivity() {
             if (running) View.GONE else View.VISIBLE
         findViewById<MaterialButton>(R.id.buttonStopSession).visibility =
             if (running) View.VISIBLE else View.GONE
+
+        val snapshot = prefs.debugLatest
+        findViewById<TextView>(R.id.textDebugSnapshot).text =
+            snapshot.ifBlank { getString(R.string.debug_snapshot_empty) }
+    }
+
+    private fun copyLatestSnapshot() {
+        val snapshot = prefs.debugLatest
+        if (snapshot.isBlank()) {
+            Toast.makeText(this, R.string.debug_snapshot_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("NoReelLife snapshot", snapshot))
+        Toast.makeText(this, R.string.debug_snapshot_copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun showTick(id: Int, on: Boolean) {

@@ -20,6 +20,7 @@ class SessionController(private val context: Context) {
     fun startSession() {
         prefs.startSessionClock()
         OverlayTimerService.start(context)
+        InstagramGuardService.showDebugFlag()
         openInstagram()
     }
 
@@ -29,6 +30,7 @@ class SessionController(private val context: Context) {
         SessionUiState.guideMessage = null
         InstagramGuardService.hideWarning()
         InstagramGuardService.hideFeedCover()
+        InstagramGuardService.hideDebugFlag()
     }
 
     /**
@@ -44,6 +46,7 @@ class SessionController(private val context: Context) {
         SessionUiState.guideMessage = null
         InstagramGuardService.hideWarning()
         InstagramGuardService.hideFeedCover()
+        InstagramGuardService.hideDebugFlag()
         openNoReelLife()
     }
 

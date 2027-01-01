@@ -91,6 +91,36 @@ class AppPrefs(context: Context) {
 
     fun hasSavedClockSpot(): Boolean = clockX != CLOCK_UNSET && clockY != CLOCK_UNSET
 
+    var flagX: Int
+        get() = prefs.getInt(KEY_FLAG_X, CLOCK_UNSET)
+        set(value) = prefs.edit().putInt(KEY_FLAG_X, value).apply()
+
+    var flagY: Int
+        get() = prefs.getInt(KEY_FLAG_Y, CLOCK_UNSET)
+        set(value) = prefs.edit().putInt(KEY_FLAG_Y, value).apply()
+
+    fun hasSavedFlagSpot(): Boolean = flagX != CLOCK_UNSET && flagY != CLOCK_UNSET
+
+    var debugLatest: String
+        get() = prefs.getString(KEY_DEBUG_LATEST, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_DEBUG_LATEST, value).apply()
+
+    fun recordDebugSnapshot(text: String) {
+        debugLatest = text
+        val items = debugHistory().toMutableList()
+        items.add(0, text)
+        while (items.size > DEBUG_HISTORY_MAX) {
+            items.removeAt(items.size - 1)
+        }
+        prefs.edit().putString(KEY_DEBUG_HISTORY, items.joinToString(DEBUG_HISTORY_SEP)).apply()
+    }
+
+    fun debugHistory(): List<String> {
+        val raw = prefs.getString(KEY_DEBUG_HISTORY, "").orEmpty()
+        if (raw.isBlank()) return emptyList()
+        return raw.split(DEBUG_HISTORY_SEP)
+    }
+
     /** Milliseconds left in the session. 0 if nothing is running. */
     fun remainingMillis(): Long {
         if (!sessionRunning) return 0L
@@ -168,6 +198,12 @@ class AppPrefs(context: Context) {
         private const val KEY_SESSION_ENDS_AT = "session_ends_at"
         private const val KEY_CLOCK_X = "clock_x"
         private const val KEY_CLOCK_Y = "clock_y"
+        private const val KEY_FLAG_X = "flag_x"
+        private const val KEY_FLAG_Y = "flag_y"
+        private const val KEY_DEBUG_LATEST = "debug_latest"
+        private const val KEY_DEBUG_HISTORY = "debug_history"
+        private const val DEBUG_HISTORY_SEP = "\u001e"
+        private const val DEBUG_HISTORY_MAX = 20
 
         const val CLOCK_UNSET = Int.MIN_VALUE
         const val DEFAULT_DURATION_MINUTES = 5

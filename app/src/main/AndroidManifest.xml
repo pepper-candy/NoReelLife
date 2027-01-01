@@ -40,6 +40,10 @@
             android:name=".SetupActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".InceptionActivity"
+            android:exported="false" />
+
         <!-- Taste settings that the session actually uses. -->
         <activity
             android:name=".SettingsActivity"
