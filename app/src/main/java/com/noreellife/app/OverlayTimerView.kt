@@ -2,17 +2,19 @@ package com.noreellife.app
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.os.Build
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import android.view.WindowInsets
 
 /**
- * Short Instagram-colored bar on the top edge. Taps pass through.
- * It drifts left and right in the middle half of the screen.
+ * Instagram-colored bar on the top edge. Taps pass through.
+ * Length is remaining time. It shrinks toward the middle of the screen.
  */
 class OverlayTimerView(context: Context) : View(context) {
 
@@ -28,20 +30,17 @@ class OverlayTimerView(context: Context) : View(context) {
         0xFFFCAF45.toInt()
     )
 
+    private val shifted = IntArray(colors.size)
     private var topInset = 0f
-    private var drift = 0f
-    private var driftDir = 1f
+    private var phase = 0f
+    private var totalMillis = 1L
+    private var endElapsed = 0L
 
-    private val driftTick = object : Runnable {
+    private val colorTick = object : Runnable {
         override fun run() {
-            drift += driftDir * 0.012f
-            if (drift >= 1f) {
-                drift = 1f
-                driftDir = -1f
-            } else if (drift <= 0f) {
-                drift = 0f
-                driftDir = 1f
-            }
+            phase += 0.02f
+            val n = colors.size.toFloat()
+            if (phase >= n) phase -= n
             invalidate()
             postDelayed(this, 16L)
         }
@@ -49,13 +48,19 @@ class OverlayTimerView(context: Context) : View(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        removeCallbacks(driftTick)
-        post(driftTick)
+        removeCallbacks(colorTick)
+        post(colorTick)
     }
 
     override fun onDetachedFromWindow() {
-        removeCallbacks(driftTick)
+        removeCallbacks(colorTick)
         super.onDetachedFromWindow()
+    }
+
+    fun setRemaining(remaining: Long, total: Long) {
+        totalMillis = total.coerceAtLeast(1L)
+        endElapsed = SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L)
+        invalidate()
     }
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
@@ -68,24 +73,50 @@ class OverlayTimerView(context: Context) : View(context) {
         if (width <= 0) return
         val inset = if (topInset > 0f) topInset else fallbackStatusTop()
         val barHeight = dp(4f)
-        val zoneLeft = width * 0.25f
-        val zoneRight = width * 0.75f
-        val barWidth = width * 0.22f
-        val minX = zoneLeft
-        val maxX = (zoneRight - barWidth).coerceAtLeast(minX)
-        val x = minX + (maxX - minX) * drift
+        val side = dp(8f)
+        val maxWidth = (width - side * 2f).coerceAtLeast(0f)
+        val barWidth = maxWidth * remainingFraction()
+        if (barWidth <= 0f) return
+        val x = (width - barWidth) / 2f
         val y = inset + dp(2f)
+        shiftColors()
         barPaint.shader = LinearGradient(
             x,
             y,
             x + barWidth,
             y,
-            colors,
+            shifted,
             null,
             Shader.TileMode.CLAMP
         )
         val radius = barHeight / 2f
         canvas.drawRoundRect(x, y, x + barWidth, y + barHeight, radius, radius, barPaint)
+    }
+
+    private fun remainingFraction(): Float {
+        val left = (endElapsed - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+        return (left.toFloat() / totalMillis).coerceIn(0f, 1f)
+    }
+
+    private fun shiftColors() {
+        val n = colors.size
+        for (i in 0 until n) {
+            val t = phase + i
+            val i0 = t.toInt() % n
+            val i1 = (i0 + 1) % n
+            val f = t - t.toInt()
+            shifted[i] = lerpColor(colors[i0], colors[i1], f)
+        }
+    }
+
+    private fun lerpColor(from: Int, to: Int, t: Float): Int {
+        val a = t.coerceIn(0f, 1f)
+        return Color.argb(
+            255,
+            (Color.red(from) + (Color.red(to) - Color.red(from)) * a).toInt(),
+            (Color.green(from) + (Color.green(to) - Color.green(from)) * a).toInt(),
+            (Color.blue(from) + (Color.blue(to) - Color.blue(from)) * a).toInt()
+        )
     }
 
     private fun statusTop(insets: WindowInsets): Float {

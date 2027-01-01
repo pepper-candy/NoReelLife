@@ -137,6 +137,7 @@ class OverlayTimerService : Service() {
         try {
             wm.addView(view, params)
             borderView = view
+            view.setRemaining(prefs.remainingMillis(), sessionTotalMillis())
         } catch (_: Exception) {
             borderView = null
         }
@@ -205,6 +206,7 @@ class OverlayTimerService : Service() {
     }
 
     private fun updateClock(remaining: Long) {
+        borderView?.setRemaining(remaining, sessionTotalMillis())
         val view = clockView ?: return
         view.findViewById<TextView>(R.id.textClock).text = formatTime(remaining)
         val guide = view.findViewById<TextView>(R.id.textGuide)
@@ -250,6 +252,10 @@ class OverlayTimerService : Service() {
 
     private fun dp(value: Int): Int {
         return (value * resources.displayMetrics.density).toInt()
+    }
+
+    private fun sessionTotalMillis(): Long {
+        return prefs.durationMinutes * 60_000L
     }
 
     private fun formatTime(millis: Long): String {
