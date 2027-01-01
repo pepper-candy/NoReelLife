@@ -14,25 +14,29 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
+import android.widget.TextView
 import androidx.core.app.NotificationCompat
 
 /**
- * Watches the session clock. If Display over other apps is on, it also
- * draws a screen border with the remaining time.
- *
- * If that permission is off, the border is skipped. The clock still runs.
- * The overlay does not eat taps. It is a soft reminder, not a lock.
- *
- * When time is up, it asks the session to send the user to the Android
- * home screen. That is not a force-stop.
+ * Session reminder overlay: a pass-through rounded border, plus a small
+ * floating clock the user can drag. Not a lock. Does not force-stop Instagram.
  */
 class OverlayTimerService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var prefs: AppPrefs
     private var windowManager: WindowManager? = null
-    private var overlayView: OverlayTimerView? = null
+    private var borderView: OverlayTimerView? = null
+    private var clockView: View? = null
+    private var clockParams: WindowManager.LayoutParams? = null
+    private var dragStartX = 0f
+    private var dragStartY = 0f
+    private var dragParamX = 0
+    private var dragParamY = 0
 
     private val tick = object : Runnable {
         override fun run() {
@@ -45,8 +49,7 @@ class OverlayTimerService : Service() {
                 }
                 return
             }
-            overlayView?.remainingText = formatTime(remaining)
-            overlayView?.guideText = SessionUiState.guideMessage
+            updateClock(remaining)
             handler.postDelayed(this, 1000L)
         }
     }
@@ -97,12 +100,19 @@ class OverlayTimerService : Service() {
                 startForeground(NOTIFICATION_ID, notification)
             }
         } catch (_: Exception) {
-            // If the session notification is blocked, keep trying to show the overlay anyway.
+            // Keep going even if the session notice is blocked.
         }
     }
 
     private fun showOverlay() {
-        if (overlayView != null) return
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        windowManager = wm
+        showBorder(wm)
+        showClock(wm)
+    }
+
+    private fun showBorder(wm: WindowManager) {
+        if (borderView != null) return
         val view = OverlayTimerView(this)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -120,30 +130,129 @@ class OverlayTimerService : Service() {
             params.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         try {
-            windowManager?.addView(view, params)
-            overlayView = view
+            wm.addView(view, params)
+            borderView = view
         } catch (_: Exception) {
-            overlayView = null
+            borderView = null
+        }
+    }
+
+    private fun showClock(wm: WindowManager) {
+        if (clockView != null) return
+        val view = LayoutInflater.from(this).inflate(R.layout.overlay_clock, null)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        )
+        params.gravity = Gravity.TOP or Gravity.START
+        if (prefs.hasSavedClockSpot()) {
+            params.x = prefs.clockX
+            params.y = prefs.clockY
+        } else {
+            params.x = defaultClockX()
+            params.y = defaultClockY()
+        }
+        view.setOnTouchListener { _, event -> onClockTouch(event) }
+        try {
+            wm.addView(view, params)
+            clockView = view
+            clockParams = params
+            updateClock(prefs.remainingMillis())
+        } catch (_: Exception) {
+            clockView = null
+            clockParams = null
+        }
+    }
+
+    private fun onClockTouch(event: MotionEvent): Boolean {
+        val params = clockParams ?: return false
+        val wm = windowManager ?: return false
+        val view = clockView ?: return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                dragStartX = event.rawX
+                dragStartY = event.rawY
+                dragParamX = params.x
+                dragParamY = params.y
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                params.x = dragParamX + (event.rawX - dragStartX).toInt()
+                params.y = dragParamY + (event.rawY - dragStartY).toInt()
+                try {
+                    wm.updateViewLayout(view, params)
+                } catch (_: Exception) {
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                prefs.clockX = params.x
+                prefs.clockY = params.y
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun updateClock(remaining: Long) {
+        val view = clockView ?: return
+        view.findViewById<TextView>(R.id.textClock).text = formatTime(remaining)
+        val guide = view.findViewById<TextView>(R.id.textGuide)
+        val message = SessionUiState.guideMessage
+        if (message.isNullOrBlank()) {
+            guide.visibility = View.GONE
+        } else {
+            guide.visibility = View.VISIBLE
+            guide.text = message
         }
     }
 
     private fun hideOverlay() {
-        val view = overlayView ?: return
+        val wm = windowManager
         try {
-            windowManager?.removeView(view)
+            borderView?.let { wm?.removeView(it) }
         } catch (_: Exception) {
-            // Already gone.
         }
-        overlayView = null
+        try {
+            clockView?.let { wm?.removeView(it) }
+        } catch (_: Exception) {
+        }
+        borderView = null
+        clockView = null
+        clockParams = null
+    }
+
+    private fun defaultClockX(): Int {
+        val size = dp(56)
+        val margin = dp(16)
+        return resources.displayMetrics.widthPixels - size - margin
+    }
+
+    // Right side, below the status bar and camera cutout. Not top-center.
+    private fun defaultClockY(): Int {
+        return statusBarHeight() + dp(12)
+    }
+
+    private fun statusBarHeight(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) resources.getDimensionPixelSize(id) else dp(48)
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
     }
 
     private fun formatTime(millis: Long): String {
         val totalSeconds = (millis / 1000L).coerceAtLeast(0L)
         val minutes = totalSeconds / 60L
         val seconds = totalSeconds % 60L
-        return getString(R.string.overlay_time, minutes, seconds)
+        return getString(R.string.overlay_clock_time, minutes, seconds)
     }
 
     private fun buildNotification(): Notification {
@@ -190,7 +299,6 @@ class OverlayTimerService : Service() {
     }
 }
 
-/** Tiny helper so OverlayTimerService does not need extra libraries. */
 private object ContextCompatStart {
     fun start(context: Context, intent: Intent) {
         if (Build.VERSION.SDK_INT >= 26) {

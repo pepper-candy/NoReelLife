@@ -84,6 +84,17 @@ class AppPrefs(context: Context) {
         get() = prefs.getLong(KEY_SESSION_ENDS_AT, 0L)
         set(value) = prefs.edit().putLong(KEY_SESSION_ENDS_AT, value).apply()
 
+    // Saved floating-clock spot. UNSET means use the default on the side.
+    var clockX: Int
+        get() = prefs.getInt(KEY_CLOCK_X, CLOCK_UNSET)
+        set(value) = prefs.edit().putInt(KEY_CLOCK_X, value).apply()
+
+    var clockY: Int
+        get() = prefs.getInt(KEY_CLOCK_Y, CLOCK_UNSET)
+        set(value) = prefs.edit().putInt(KEY_CLOCK_Y, value).apply()
+
+    fun hasSavedClockSpot(): Boolean = clockX != CLOCK_UNSET && clockY != CLOCK_UNSET
+
     /** Milliseconds left in the session. 0 if nothing is running. */
     fun remainingMillis(): Long {
         if (!sessionRunning) return 0L
@@ -141,17 +152,6 @@ class AppPrefs(context: Context) {
             .apply()
     }
 
-    /** Short line for the start screen. */
-    fun shortSummary(): String {
-        val allowed = mutableListOf<String>()
-        if (allowStories) allowed.add("stories")
-        if (allowPostingStories) allowed.add("posting")
-        if (allowDms) allowed.add("DMs")
-        if (allowOpeningReels) allowed.add("Reels")
-        val allowedText = if (allowed.isEmpty()) "home feed" else allowed.joinToString(" · ")
-        return "$durationMinutes min · $allowedText"
-    }
-
     companion object {
         private const val FILE_NAME = "noreellife_prefs"
         private const val KEY_INITIALIZED = "initialized"
@@ -172,7 +172,10 @@ class AppPrefs(context: Context) {
 
         private const val KEY_SESSION_RUNNING = "session_running"
         private const val KEY_SESSION_ENDS_AT = "session_ends_at"
+        private const val KEY_CLOCK_X = "clock_x"
+        private const val KEY_CLOCK_Y = "clock_y"
 
+        const val CLOCK_UNSET = Int.MIN_VALUE
         const val DEFAULT_DURATION_MINUTES = 5
         const val INSTAGRAM_PACKAGE = "com.instagram.android"
         const val INSTAGRAM_LITE_PACKAGE = "com.instagram.lite"

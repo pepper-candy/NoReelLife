@@ -48,6 +48,7 @@
     <string name="accessibility_description">NoReelLife reads the Instagram screen during a session so it can tell home feed, stories, DMs, and Reels apart. It can press Back to leave a Reel, and press Home when time is up. It cannot force-stop Instagram, and it does not block the home feed.</string>
     <string name="guide_back_to_dms">Go back to DMs. The home feed stays allowed.</string>
     <string name="overlay_time">%1$d:%2$02d left</string>
+    <string name="overlay_clock_time">%1$d:%2$02d</string>
     <string name="session_notification_channel">Session timer</string>
     <string name="session_notification_title">NoReelLife session</string>
     <string name="session_notification_text">Timer is running. This is not a lock.</string>

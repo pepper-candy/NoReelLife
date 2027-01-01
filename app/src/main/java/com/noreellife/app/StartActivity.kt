@@ -13,12 +13,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.switchmaterial.SwitchMaterial
 
-/** Start screen: session status, permissions ticks, and Start session. */
+/** Start screen: session setup, permissions ticks, Start session. */
 class StartActivity : AppCompatActivity() {
 
     private lateinit var prefs: AppPrefs
     private lateinit var session: SessionController
+    private lateinit var durationLabel: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
         override fun run() {
@@ -34,6 +36,20 @@ class StartActivity : AppCompatActivity() {
         prefs = AppPrefs(this)
         session = SessionController(this)
         prefs.saveDefaultsIfNeeded()
+        durationLabel = findViewById(R.id.textDuration)
+
+        findViewById<MaterialButton>(R.id.buttonMinus).setOnClickListener {
+            prefs.durationMinutes = prefs.durationMinutes - 1
+            showDuration()
+        }
+        findViewById<MaterialButton>(R.id.buttonPlus).setOnClickListener {
+            prefs.durationMinutes = prefs.durationMinutes + 1
+            showDuration()
+        }
+        bindSwitch(R.id.checkStories, prefs.allowStories) { prefs.allowStories = it }
+        bindSwitch(R.id.checkPostingStories, prefs.allowPostingStories) { prefs.allowPostingStories = it }
+        bindSwitch(R.id.checkDms, prefs.allowDms) { prefs.allowDms = it }
+        bindSwitch(R.id.checkOpeningReels, prefs.allowOpeningReels) { prefs.allowOpeningReels = it }
 
         findViewById<MaterialButton>(R.id.buttonStartSession).setOnClickListener {
             startSessionFromScreen()
@@ -61,6 +77,7 @@ class StartActivity : AppCompatActivity() {
         if (prefs.sessionIsActive()) {
             OverlayTimerService.start(this)
         }
+        loadSetup()
         showStatus()
         handler.removeCallbacks(refresh)
         handler.post(refresh)
@@ -84,8 +101,32 @@ class StartActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.session_started, Toast.LENGTH_SHORT).show()
     }
 
+    private fun loadSetup() {
+        showDuration()
+        setSwitch(R.id.checkStories, prefs.allowStories)
+        setSwitch(R.id.checkPostingStories, prefs.allowPostingStories)
+        setSwitch(R.id.checkDms, prefs.allowDms)
+        setSwitch(R.id.checkOpeningReels, prefs.allowOpeningReels)
+    }
+
+    private fun showDuration() {
+        durationLabel.text = getString(R.string.duration_minutes, prefs.durationMinutes)
+    }
+
+    private fun bindSwitch(id: Int, current: Boolean, onChange: (Boolean) -> Unit) {
+        val box = findViewById<SwitchMaterial>(id)
+        box.isChecked = current
+        box.setOnCheckedChangeListener { _, isChecked -> onChange(isChecked) }
+    }
+
+    private fun setSwitch(id: Int, value: Boolean) {
+        val box = findViewById<SwitchMaterial>(id)
+        if (box.isChecked != value) {
+            box.isChecked = value
+        }
+    }
+
     private fun showStatus() {
-        findViewById<TextView>(R.id.textSummary).text = prefs.shortSummary()
         showTick(R.id.iconA11y, PermissionHelper.isAccessibilityOn(this))
         showTick(R.id.iconNotify, PermissionHelper.isNotificationListenerOn(this))
         showTick(R.id.iconOverlay, PermissionHelper.canDrawOverlay(this))
