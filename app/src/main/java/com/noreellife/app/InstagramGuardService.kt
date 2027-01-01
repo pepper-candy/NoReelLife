@@ -5,6 +5,7 @@ import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.WindowManager
@@ -78,6 +79,10 @@ class InstagramGuardService : AccessibilityService() {
             IgScreen.OTHER
         }
 
+        if (screen != previousScreen) {
+            Log.d(TAG, "screen=$screen previous=$previousScreen")
+        }
+
         applyRules(screen)
         previousScreen = screen
     }
@@ -141,10 +146,12 @@ class InstagramGuardService : AccessibilityService() {
             val view = LayoutInflater.from(themed).inflate(R.layout.overlay_warning, null)
             view.findViewById<TextView>(R.id.textWarningBody).text = body
             view.findViewById<MaterialButton>(R.id.buttonWarningDismiss).setOnClickListener {
+                Log.d(TAG, "warning dismissed screen=$screen")
                 dismissedFor = screen
                 hideWarningInternal()
             }
             view.findViewById<MaterialButton>(R.id.buttonWarningReturn).setOnClickListener {
+                Log.d(TAG, "warning return screen=$screen")
                 dismissedFor = screen
                 hideWarningInternal()
                 performGlobalAction(GLOBAL_ACTION_BACK)
@@ -159,6 +166,7 @@ class InstagramGuardService : AccessibilityService() {
             try {
                 (getSystemService(WINDOW_SERVICE) as WindowManager).addView(view, params)
                 warningView = view
+                Log.d(TAG, "warning shown screen=$screen reason=$body")
             } catch (_: Exception) {
                 warningView = null
             }
@@ -177,6 +185,8 @@ class InstagramGuardService : AccessibilityService() {
     }
 
     companion object {
+        private const val TAG = "NoReelLifeGuard"
+
         @Volatile
         private var instance: InstagramGuardService? = null
 
