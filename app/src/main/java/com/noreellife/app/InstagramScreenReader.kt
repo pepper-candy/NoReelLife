@@ -6,10 +6,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 /**
  * Reads the Instagram screen and tries to tell the screens apart.
  *
- * Important rules baked in:
- * - The home feed is never treated as a Reel or as DMs.
- * - A DM that only contains a link stays a DM, even if the link points to a Reel.
- * - A shared post / shared Reel card that the user opens is SHARED_FROM_DM.
+ * Home tab wins: a Reel in the feed is still the home feed.
+ * Reels means the Reels tab or a full-screen Reel viewer, not clips_tab on the bar.
  */
 object InstagramScreenReader {
 
@@ -21,14 +19,17 @@ object InstagramScreenReader {
         val bits = collect(root)
         val blob = bits.blob
         val ids = bits.idsBlob
-
         val selectedTab = bits.selectedBottomTab
+
+        // Home must stay reachable. Do not treat it as Reels.
+        if (selectedTab == "home") {
+            return IgScreen.HOME_FEED
+        }
+
         val inDm = looksLikeDm(ids, selectedTab, bits.topTitle)
-        val fullScreenViewer = looksLikeFullScreenViewer(blob, ids)
+        val fullScreenViewer = looksLikeFullScreenViewer(ids)
         val hasReelUrl = blob.contains("instagram.com/reel") || blob.contains("instagram.com/reels")
 
-        // A text message with a URL is still a DM, not a Reel.
-        // We only leave the thread if Instagram actually opened a viewer.
         if (inDm && !fullScreenViewer) {
             return IgScreen.DMS
         }
@@ -37,12 +38,10 @@ object InstagramScreenReader {
             return IgScreen.SHARED_FROM_DM
         }
 
-        if (previous == IgScreen.DMS && fullScreenViewer && looksLikeReelPlayer(blob, ids)) {
+        if (previous == IgScreen.DMS && fullScreenViewer && looksLikeReelPlayer(ids)) {
             return IgScreen.SHARED_FROM_DM
         }
 
-        // If "DM links are normal" is off, opening a Reel URL from a DM counts as shared media.
-        // If it is on, a link in the thread stays a normal message until a Reel player opens.
         if (!dmLinkIsNormalMessage && previous == IgScreen.DMS && fullScreenViewer && hasReelUrl) {
             return IgScreen.SHARED_FROM_DM
         }
@@ -51,15 +50,16 @@ object InstagramScreenReader {
             return IgScreen.POSTING_STORY
         }
 
-        if (looksLikeStories(blob, ids, selectedTab) && !looksLikeReelPlayer(blob, ids)) {
+        if (looksLikeStories(blob, ids, selectedTab) && !looksLikeReelPlayer(ids)) {
             return IgScreen.STORIES
         }
 
-        if (selectedTab == "reels" || looksLikeReelPlayer(blob, ids) || looksLikeReelsTab(blob, ids, selectedTab)) {
+        // Reels tab or full-screen viewer only. A Reel in the home feed is not Reels.
+        if (selectedTab == "reels" || looksLikeReelPlayer(ids)) {
             return IgScreen.REELS
         }
 
-        if (selectedTab == "home" || looksLikeHome(blob, ids, selectedTab)) {
+        if (looksLikeHome(ids, selectedTab)) {
             return IgScreen.HOME_FEED
         }
 
@@ -68,12 +68,10 @@ object InstagramScreenReader {
         return IgScreen.OTHER
     }
 
-    private fun looksLikeHome(blob: String, ids: String, selectedTab: String?): Boolean {
+    private fun looksLikeHome(ids: String, selectedTab: String?): Boolean {
         if (selectedTab == "home") return true
         if (selectedTab == "reels" || selectedTab == "messages") return false
-        return ids.contains("feed_tab") ||
-            ids.contains("main_feed") ||
-            (blob.contains("home") && ids.contains("tab"))
+        return ids.contains("feed_tab") || ids.contains("main_feed")
     }
 
     private fun looksLikeDm(ids: String, selectedTab: String?, topTitle: String): Boolean {
@@ -87,7 +85,6 @@ object InstagramScreenReader {
         ) {
             return true
         }
-        // Use the top title, not every "Messages" icon that also appears on Home.
         return topTitle == "messages" ||
             topTitle == "message" ||
             topTitle == "inbox" ||
@@ -109,26 +106,16 @@ object InstagramScreenReader {
             "发送了 Reel",
             "发来一条快拍",
             "分享了帖子"
-        ) || ids.contains("media_share") || ids.contains("direct_reshare") || ids.contains("clips_viewer")
+        ) || ids.contains("media_share") || ids.contains("direct_reshare")
     }
 
-    private fun looksLikeReelPlayer(blob: String, ids: String): Boolean {
-        if (ids.contains("clips_viewer") || ids.contains("clips_tab") || ids.contains("clips_toast")) {
-            return true
-        }
-        // Do not treat a DM text that contains instagram.com/reel as a player.
-        return containsAny(blob, "reels audio", "remix", "use audio") &&
-            !blob.contains("instagram.com/")
-    }
-
-    private fun looksLikeReelsTab(blob: String, ids: String, selectedTab: String?): Boolean {
-        if (selectedTab == "reels") return true
-        return ids.contains("clips_tab") || (blob.contains("reels") && ids.contains("tab"))
+    // Full-screen Reel viewer only. clips_tab is the bar button on every screen.
+    private fun looksLikeReelPlayer(ids: String): Boolean {
+        return ids.contains("clips_viewer")
     }
 
     private fun looksLikeStories(blob: String, ids: String, selectedTab: String?): Boolean {
-        if (selectedTab == "reels") return false
-        // Instagram's old name for the story viewer is "reel_viewer". That is stories, not Reels.
+        if (selectedTab == "reels" || selectedTab == "home") return false
         if (ids.contains("reel_viewer") && !ids.contains("clips_viewer")) return true
         return containsAny(blob, "your story", "add to story", "story ring", "快拍故事", "你的故事")
     }
@@ -141,7 +128,7 @@ object InstagramScreenReader {
             (ids.contains("camera") || blob.contains("camera"))
     }
 
-    private fun looksLikeFullScreenViewer(blob: String, ids: String): Boolean {
+    private fun looksLikeFullScreenViewer(ids: String): Boolean {
         return ids.contains("clips_viewer") ||
             ids.contains("media_viewer") ||
             ids.contains("watch_again") ||
@@ -200,24 +187,22 @@ object InstagramScreenReader {
     }
 
     private fun normalizeTab(labels: List<String>): String? {
-        for (raw in labels) {
+        val mapped = labels.mapNotNull { raw ->
             val label = raw.lowercase()
             when {
-                label.contains("home") || label.contains("主页") || label.contains("首页") -> return "home"
-                label.contains("reels") || label == "视频" -> return "reels"
+                label.contains("home") || label.contains("主页") || label.contains("首页") -> "home"
+                label.contains("reels") || label == "视频" -> "reels"
                 label.contains("messages") || label.contains("direct") ||
-                    label.contains("消息") || label.contains("messenger") -> return "messages"
-                label.contains("search") || label.contains("explore") || label.contains("搜索") -> return "search"
-                label.contains("profile") || label.contains("个人") -> return "profile"
+                    label.contains("消息") || label.contains("messenger") -> "messages"
+                label.contains("search") || label.contains("explore") || label.contains("搜索") -> "search"
+                label.contains("profile") || label.contains("个人") -> "profile"
+                else -> null
             }
         }
-        return null
+        if (mapped.contains("home")) return "home"
+        return mapped.firstOrNull()
     }
 
-    /**
-     * Walk the tree and copy strings only. Child nodes are recycled.
-     * The root is not recycled here, because Android still owns it.
-     */
     private fun walk(
         node: AccessibilityNodeInfo,
         depth: Int,

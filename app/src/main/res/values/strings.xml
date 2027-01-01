@@ -8,6 +8,7 @@
     <string name="session_idle">Ready</string>
     <string name="session_running">%1$d:%2$02d left</string>
     <string name="session_started">Session started</string>
+    <string name="instagram_missing">Instagram is not installed</string>
     <string name="permission_ready">Enabled</string>
     <string name="permission_needed">Needs access</string>
 
@@ -33,7 +34,7 @@
     <string name="setting_keep_useful">Keep DM notifications</string>
 
     <string name="permissions_title">Permissions</string>
-    <string name="needed_accessibility">Needs Accessibility to leave Reels.</string>
+    <string name="needed_accessibility">Needs Accessibility to watch Instagram screens.</string>
     <string name="needed_notification">Needs notification access to hide bait.</string>
     <string name="needed_overlay">Needs overlay for the border timer.</string>
     <string name="permission_accessibility_title">Accessibility</string>
@@ -45,7 +46,14 @@
     <string name="permission_vivo_info">Vivo battery tip</string>
     <string name="permission_vivo_note">On Vivo, turn on Autostart and unrestricted battery.</string>
 
-    <string name="accessibility_description">NoReelLife reads the Instagram screen during a session so it can tell home feed, stories, DMs, and Reels apart. It can press Back to leave a Reel, and press Home when time is up. It cannot force-stop Instagram, and it does not block the home feed.</string>
+    <string name="accessibility_description">NoReelLife reads the Instagram screen during a session so it can tell home feed, stories, DMs, and Reels apart. It can show a warning on a prohibited screen. Return presses Back once. It cannot force-stop Instagram, and it does not block the home feed.</string>
+    <string name="warning_title">Check this screen</string>
+    <string name="warning_reels">This looks like Reels.</string>
+    <string name="warning_stories">This looks like Stories.</string>
+    <string name="warning_posting">This looks like posting a story.</string>
+    <string name="warning_shared">This looks like a shared post or Reel.</string>
+    <string name="warning_dismiss">Dismiss</string>
+    <string name="warning_return">Return</string>
     <string name="guide_back_to_dms">Go back to DMs. The home feed stays allowed.</string>
     <string name="overlay_time">%1$d:%2$02d left</string>
     <string name="overlay_clock_time">%1$d:%2$02d</string>

@@ -2,6 +2,7 @@ package com.noreellife.app
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 
 /**
  * Starts and stops a session using the saved duration and allowed choices.
@@ -9,10 +10,8 @@ import android.content.Intent
  * Missing permissions do not block starting. Each feature runs only if
  * its own permission is on.
  *
- * When time is up, this sends the user to the Android home screen if it can.
- * That leaves Instagram on screen. It does NOT force-stop Instagram.
- * Instagram may keep running in the background. A normal app is not
- * allowed to force-stop another app.
+ * When time is up, this opens NoReelLife again. That is not a force-stop.
+ * Instagram may keep running in the background.
  */
 class SessionController(private val context: Context) {
 
@@ -20,43 +19,55 @@ class SessionController(private val context: Context) {
 
     fun startSession() {
         prefs.startSessionClock()
-        // The timer service still runs the clock even if the overlay cannot be drawn.
         OverlayTimerService.start(context)
+        openInstagram()
     }
 
     fun stopSession() {
         prefs.stopSessionClock()
         OverlayTimerService.stop(context)
         SessionUiState.guideMessage = null
+        InstagramGuardService.hideWarning()
     }
 
     /**
      * Called when the timer reaches zero.
      *
-     * What this does: send the user to the Android home screen so Instagram
-     * is no longer in front.
-     *
-     * What this cannot do: force-stop Instagram, kill its process, or stop it
-     * from running in the background.
+     * What this does: bring NoReelLife back to the front.
+     * What this cannot do: force-stop Instagram.
      */
     fun endBecauseTimeUp() {
         if (!prefs.sessionRunning) return
         prefs.stopSessionClock()
         OverlayTimerService.stop(context)
         SessionUiState.guideMessage = null
-        leaveInstagramToHomeScreen()
+        InstagramGuardService.hideWarning()
+        openNoReelLife()
     }
 
-    fun leaveInstagramToHomeScreen() {
-        // Best option: Accessibility Home, same as tapping Home.
-        // If Accessibility is off, this is skipped and we use a home-screen intent instead.
-        val usedAccessibility = InstagramGuardService.goToHomeScreen()
-        if (usedAccessibility) return
+    private fun openInstagram() {
+        val pm = context.packageManager
+        val launch = pm.getLaunchIntentForPackage(AppPrefs.INSTAGRAM_PACKAGE)
+            ?: pm.getLaunchIntentForPackage(AppPrefs.INSTAGRAM_LITE_PACKAGE)
+        if (launch == null) {
+            Toast.makeText(context, R.string.instagram_missing, Toast.LENGTH_SHORT).show()
+            return
+        }
+        launch.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+        )
+        context.startActivity(launch)
+    }
 
-        val home = Intent(Intent.ACTION_MAIN)
-        home.addCategory(Intent.CATEGORY_HOME)
-        home.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        context.startActivity(home)
+    private fun openNoReelLife() {
+        val intent = Intent(context, StartActivity::class.java)
+        intent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+        )
+        context.startActivity(intent)
     }
 }
 

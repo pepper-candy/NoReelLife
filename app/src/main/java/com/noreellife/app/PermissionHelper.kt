@@ -3,6 +3,7 @@ package com.noreellife.app
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -28,14 +29,49 @@ object PermissionHelper {
 
     fun canDrawOverlay(context: Context): Boolean = Settings.canDrawOverlays(context)
 
+    /**
+     * True if NoReelLife's accessibility service is enabled.
+     * Checks the connected service, the secure setting, and the enabled list.
+     */
     fun isAccessibilityOn(context: Context): Boolean {
+        if (InstagramGuardService.isConnected()) return true
+
+        val pkg = context.packageName
+        val enabled = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        )
+        if (!enabled.isNullOrBlank() && settingNamesThisService(pkg, enabled)) {
+            return true
+        }
+
         val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        val expected = InstagramGuardService::class.java.name
         return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .any { info ->
                 val service = info.resolveInfo?.serviceInfo ?: return@any false
-                service.packageName == context.packageName && service.name == expected
+                service.packageName == pkg && nameLooksLikeGuard(service.name)
             }
+    }
+
+    private fun settingNamesThisService(pkg: String, enabled: String): Boolean {
+        val full = ComponentName(pkg, InstagramGuardService::class.java.name).flattenToString()
+        val shortName = ComponentName(pkg, ".InstagramGuardService").flattenToString()
+        return enabled.split(':').any { raw ->
+            val entry = raw.trim()
+            if (entry.isEmpty()) return@any false
+            entry.equals(full, ignoreCase = true) ||
+                entry.equals(shortName, ignoreCase = true) ||
+                entry.equals("$pkg/.InstagramGuardService", ignoreCase = true) ||
+                entry.equals("$pkg/${InstagramGuardService::class.java.name}", ignoreCase = true) ||
+                (entry.contains(pkg, ignoreCase = true) &&
+                    entry.contains("InstagramGuardService", ignoreCase = true))
+        }
+    }
+
+    private fun nameLooksLikeGuard(name: String): Boolean {
+        return name == InstagramGuardService::class.java.name ||
+            name.endsWith(".InstagramGuardService") ||
+            name == ".InstagramGuardService"
     }
 
     fun isNotificationListenerOn(context: Context): Boolean {
@@ -52,10 +88,7 @@ object PermissionHelper {
         return granted == android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
-    /**
-     * Open the permissions page, and highlight one permission if the user
-     * just tried a feature that needs it.
-     */
+    /** Open the permissions page. Highlight one permission if a feature needed it. */
     fun openGuide(context: Context, focus: String? = null) {
         val intent = Intent(context, PermissionsActivity::class.java)
         if (focus != null) {

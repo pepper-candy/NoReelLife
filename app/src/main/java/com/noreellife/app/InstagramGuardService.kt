@@ -1,33 +1,33 @@
 package com.noreellife.app
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
+import com.google.android.material.button.MaterialButton
 
 /**
- * Reads the Instagram screen while a session is running, and acts on it.
+ * Reads the Instagram screen while a session is running.
  *
- * Needs Accessibility. If that permission is off, this service is not
- * connected, so none of these actions run. Other features can still run.
- *
- * What this can do:
- * - Press Back to leave a Reel when "No Reel should be clickable" is on.
- * - Press Back to leave stories / the story camera if this session does not allow them.
- * - Press Home when the session time is up.
- * - Set a soft "go back to DMs" reminder. That reminder is not a lock.
- *
- * What this cannot do:
- * - Force-stop Instagram.
- * - Block the home feed.
- * - Perfectly read every Instagram layout change. The screen names are guesses.
+ * Prohibited screens get a warning with Dismiss or Return.
+ * Return presses Back once. This does not auto-leave or force-stop Instagram.
+ * The home feed is never blocked.
  */
 class InstagramGuardService : AccessibilityService() {
 
     private lateinit var prefs: AppPrefs
+    private val main = Handler(Looper.getMainLooper())
     private var previousScreen: IgScreen = IgScreen.OTHER
-    private var lastActionAt = 0L
     private var lastEventAt = 0L
+    private var dismissedFor: IgScreen? = null
+    private var warningView: android.view.View? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -36,12 +36,21 @@ class InstagramGuardService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacksAndMessages(null)
+        val view = warningView
+        warningView = null
+        if (view != null) {
+            try {
+                (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
+            } catch (_: Exception) {
+            }
+        }
         if (instance === this) instance = null
         super.onDestroy()
     }
 
     override fun onInterrupt() {
-        // Required by Android. Nothing to clean up here.
+        // Required by Android.
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -49,7 +58,6 @@ class InstagramGuardService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (pkg != AppPrefs.INSTAGRAM_PACKAGE && pkg != AppPrefs.INSTAGRAM_LITE_PACKAGE) return
 
-        // Do not scan the whole tree on every tiny change.
         val now = SystemClock.uptimeMillis()
         if (now - lastEventAt < 180L) return
         lastEventAt = now
@@ -59,6 +67,7 @@ class InstagramGuardService : AccessibilityService() {
                 SessionController(this).endBecauseTimeUp()
             }
             SessionUiState.guideMessage = null
+            hideWarningInternal()
             return
         }
 
@@ -76,83 +85,105 @@ class InstagramGuardService : AccessibilityService() {
     private fun applyRules(screen: IgScreen) {
         if (screen == IgScreen.DMS) {
             SessionUiState.guideMessage = null
+            hideWarningInternal()
+            dismissedFor = null
             return
         }
 
-        // Soft reminder only. Home feed stays allowed.
         maybeGuideToDms()
 
         if (screen == IgScreen.HOME_FEED) {
+            hideWarningInternal()
+            dismissedFor = null
             return
         }
 
-        // This setting is the switch. Off means Reels are allowed.
-        if (screen == IgScreen.REELS && prefs.shouldLeaveReel()) {
-            pressBackToLeave("Reel")
-            return
-        }
-
-        if (screen == IgScreen.SHARED_FROM_DM) {
-            val leaveShared = prefs.sharedReelInDmIsSpam || prefs.shouldLeaveReel()
-            if (leaveShared) {
-                pressBackToLeave("shared post or Reel from a DM")
+        val prohibited = prohibitedReason(screen)
+        if (prohibited == null) {
+            hideWarningInternal()
+            if (dismissedFor != null && dismissedFor != screen) {
+                dismissedFor = null
             }
             return
         }
 
-        if (screen == IgScreen.STORIES && !prefs.allowStories) {
-            pressBackToLeave("stories")
-            return
-        }
+        if (dismissedFor == screen) return
+        showWarning(screen, prohibited)
+    }
 
-        if (screen == IgScreen.POSTING_STORY && !prefs.allowPostingStories) {
-            pressBackToLeave("posting stories")
-            return
+    private fun prohibitedReason(screen: IgScreen): String? {
+        return when {
+            screen == IgScreen.REELS && prefs.shouldLeaveReel() ->
+                getString(R.string.warning_reels)
+            screen == IgScreen.SHARED_FROM_DM &&
+                (prefs.sharedReelInDmIsSpam || prefs.shouldLeaveReel()) ->
+                getString(R.string.warning_shared)
+            screen == IgScreen.STORIES && !prefs.allowStories ->
+                getString(R.string.warning_stories)
+            screen == IgScreen.POSTING_STORY && !prefs.allowPostingStories ->
+                getString(R.string.warning_posting)
+            else -> null
         }
     }
 
-    /**
-     * Shown when a DM-focused session leaves the DM page.
-     * Never presses Back or Home just to keep the user off the home feed.
-     */
     private fun maybeGuideToDms() {
-        if (!prefs.guideBackToDmsIsSoftReminder) {
-            SessionUiState.guideMessage = null
-            return
-        }
-        if (!prefs.isDmFocusedSession()) {
+        if (!prefs.guideBackToDmsIsSoftReminder || !prefs.isDmFocusedSession()) {
             SessionUiState.guideMessage = null
             return
         }
         SessionUiState.guideMessage = getString(R.string.guide_back_to_dms)
     }
 
-    /**
-     * Press Back so Instagram returns to the previous screen.
-     * This is not a force-stop. It is the same as the user tapping Back.
-     */
-    private fun pressBackToLeave(what: String) {
-        val now = SystemClock.uptimeMillis()
-        if (now - lastActionAt < 700L) return
-        lastActionAt = now
-        performGlobalAction(GLOBAL_ACTION_BACK)
-        android.util.Log.d("NoReelLife", "Pressed Back to leave $what")
+    private fun showWarning(screen: IgScreen, body: String) {
+        main.post {
+            if (warningView != null) return@post
+            val themed = ContextThemeWrapper(this, R.style.Theme_NoReelLife)
+            val view = LayoutInflater.from(themed).inflate(R.layout.overlay_warning, null)
+            view.findViewById<TextView>(R.id.textWarningBody).text = body
+            view.findViewById<MaterialButton>(R.id.buttonWarningDismiss).setOnClickListener {
+                dismissedFor = screen
+                hideWarningInternal()
+            }
+            view.findViewById<MaterialButton>(R.id.buttonWarningReturn).setOnClickListener {
+                dismissedFor = screen
+                hideWarningInternal()
+                performGlobalAction(GLOBAL_ACTION_BACK)
+            }
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            )
+            try {
+                (getSystemService(WINDOW_SERVICE) as WindowManager).addView(view, params)
+                warningView = view
+            } catch (_: Exception) {
+                warningView = null
+            }
+        }
+    }
+
+    private fun hideWarningInternal() {
+        main.post {
+            val view = warningView ?: return@post
+            try {
+                (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
+            } catch (_: Exception) {
+            }
+            warningView = null
+        }
     }
 
     companion object {
         @Volatile
         private var instance: InstagramGuardService? = null
 
-        /**
-         * Sends the user to the Android home screen.
-         * Returns false if this service is not connected, so a backup can run.
-         *
-         * This is not a force-stop. Instagram can keep running in the background.
-         */
-        fun goToHomeScreen(): Boolean {
-            val service = instance ?: return false
-            service.performGlobalAction(GLOBAL_ACTION_HOME)
-            return true
+        fun isConnected(): Boolean = instance != null
+
+        fun hideWarning() {
+            instance?.hideWarningInternal()
         }
     }
 }
