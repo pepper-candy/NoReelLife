@@ -51,10 +51,6 @@ object InstagramScreenReader {
             return IgScreen.SHARED_FROM_DM
         }
 
-        if (looksLikePostingStory(blob, ids)) {
-            return IgScreen.POSTING_STORY
-        }
-
         if (looksLikeStories(blob, ids, selectedTab) && !looksLikeReelPlayer(ids)) {
             return IgScreen.STORIES
         }
@@ -123,7 +119,10 @@ object InstagramScreenReader {
         val ids = bits.idsBlob
         if (ids.contains("clips_viewer")) return true
         if (bits.hasTopBack && bits.hasTopReelsTitle) return true
-        // Viewer comment bar, not the inline "Add a comment" under a feed post.
+        // Viewer: Reels title at the top plus the wide "Add comment..." bar.
+        if (bits.hasTopReelsTitle && bits.hasFullScreenCommentBar) return true
+        // Bottom tabs mean the home feed. Do not treat an inline Reel as the viewer.
+        if (bits.hasBottomNav && !bits.hasTopReelsTitle) return false
         return bits.hasFullScreenCommentBar && (bits.hasTopBack || ids.contains("clips_"))
     }
 
@@ -131,14 +130,6 @@ object InstagramScreenReader {
         if (selectedTab == "reels" || selectedTab == "home") return false
         if (ids.contains("reel_viewer") && !ids.contains("clips_viewer")) return true
         return containsAny(blob, "your story", "add to story", "story ring", "快拍故事", "你的故事")
-    }
-
-    private fun looksLikePostingStory(blob: String, ids: String): Boolean {
-        if (ids.contains("quick_capture") || ids.contains("camera_preview") || ids.contains("cameraview")) {
-            return true
-        }
-        return containsAny(blob, "your story", "add to story", "new story", "创建故事", "你的故事") &&
-            (ids.contains("camera") || blob.contains("camera"))
     }
 
     private fun looksLikeFullScreenViewer(ids: String): Boolean {
@@ -159,7 +150,8 @@ object InstagramScreenReader {
         val topTitle: String,
         val hasTopBack: Boolean,
         val hasTopReelsTitle: Boolean,
-        val hasFullScreenCommentBar: Boolean
+        val hasFullScreenCommentBar: Boolean,
+        val hasBottomNav: Boolean
     )
 
     private fun collect(root: AccessibilityNodeInfo): Bits {
@@ -176,6 +168,7 @@ object InstagramScreenReader {
         var hasTopBack = false
         var hasTopReelsTitle = false
         var hasFullScreenCommentBar = false
+        var hasBottomNav = false
 
         walk(root, 0, 14) { node ->
             node.text?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
@@ -185,14 +178,16 @@ object InstagramScreenReader {
             if (id.isNotBlank()) ids.add(id)
             val bounds = Rect()
             node.getBoundsInScreen(bounds)
-            if (node.isSelected) {
-                val label = (node.contentDescription ?: node.text)?.toString().orEmpty()
-                if (bounds.top >= bottomLine && label.isNotBlank()) {
-                    selectedTabs.add(label)
-                }
-            }
             val titleText = node.text?.toString().orEmpty()
             val desc = node.contentDescription?.toString().orEmpty()
+            val hint = node.hintText?.toString().orEmpty()
+            if (bounds.top >= bottomLine) {
+                val label = "$desc $titleText".trim()
+                if (label.isNotBlank()) {
+                    if (node.isSelected) selectedTabs.add(label)
+                    if (isBottomTabLabel(label)) hasBottomNav = true
+                }
+            }
             if (bounds.top <= topLine) {
                 val topLabel = "$titleText $desc".lowercase()
                 if (topLabel.contains("back") ||
@@ -214,8 +209,7 @@ object InstagramScreenReader {
             }
             val commentLike = id.contains("comment_composer") ||
                 (id.contains("clips_") && id.contains("comment")) ||
-                titleText.lowercase().contains("add a comment") ||
-                titleText.contains("添加评论")
+                isAddCommentLabel("$titleText $hint $desc")
             if (commentLike &&
                 bounds.width() >= wideEnough &&
                 bounds.bottom >= screenBottom - (rootBounds.height() * 0.18).toInt()
@@ -236,8 +230,26 @@ object InstagramScreenReader {
             topTitle,
             hasTopBack,
             hasTopReelsTitle,
-            hasFullScreenCommentBar
+            hasFullScreenCommentBar,
+            hasBottomNav
         )
+    }
+
+    private fun isAddCommentLabel(raw: String): Boolean {
+        val label = raw.lowercase().replace('…', '.')
+        return label.contains("add comment") ||
+            label.contains("add a comment") ||
+            label.contains("添加评论")
+    }
+
+    private fun isBottomTabLabel(raw: String): Boolean {
+        val label = raw.lowercase()
+        return label.contains("home") || label.contains("主页") || label.contains("首页") ||
+            label.contains("reels") || label == "视频" ||
+            label.contains("messages") || label.contains("direct") ||
+            label.contains("消息") || label.contains("messenger") ||
+            label.contains("search") || label.contains("explore") || label.contains("搜索") ||
+            label.contains("profile") || label.contains("个人")
     }
 
     private fun normalizeTab(labels: List<String>): String? {

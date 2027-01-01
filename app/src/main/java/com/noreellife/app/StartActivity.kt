@@ -47,7 +47,6 @@ class StartActivity : AppCompatActivity() {
             showDuration()
         }
         bindSwitch(R.id.checkStories, prefs.allowStories) { prefs.allowStories = it }
-        bindSwitch(R.id.checkPostingStories, prefs.allowPostingStories) { prefs.allowPostingStories = it }
         bindSwitch(R.id.checkDms, prefs.allowDms) { prefs.allowDms = it }
         bindSwitch(R.id.checkOpeningReels, prefs.allowOpeningReels) { prefs.allowOpeningReels = it }
 
@@ -104,7 +103,6 @@ class StartActivity : AppCompatActivity() {
     private fun loadSetup() {
         showDuration()
         setSwitch(R.id.checkStories, prefs.allowStories)
-        setSwitch(R.id.checkPostingStories, prefs.allowPostingStories)
         setSwitch(R.id.checkDms, prefs.allowDms)
         setSwitch(R.id.checkOpeningReels, prefs.allowOpeningReels)
     }

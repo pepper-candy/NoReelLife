@@ -18,7 +18,6 @@
     <string name="minus">−</string>
     <string name="plus">+</string>
     <string name="allow_stories">Stories</string>
-    <string name="allow_posting_stories">Posting stories</string>
     <string name="allow_dms">DMs</string>
     <string name="allow_opening_reels">Reels</string>
     <string name="save_and_start">Start session</string>
@@ -50,7 +49,6 @@
     <string name="warning_title">Check this screen</string>
     <string name="warning_reels">This looks like Reels.</string>
     <string name="warning_stories">This looks like Stories.</string>
-    <string name="warning_posting">This looks like posting a story.</string>
     <string name="warning_shared">This looks like a shared post or Reel.</string>
     <string name="warning_dms">This looks like DMs.</string>
     <string name="warning_dismiss">Dismiss</string>

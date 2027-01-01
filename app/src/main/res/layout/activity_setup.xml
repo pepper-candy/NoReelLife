@@ -120,13 +120,6 @@
                     android:text="@string/allow_stories" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/checkPostingStories"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="52dp"
-                    android:text="@string/allow_posting_stories" />
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/checkDms"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

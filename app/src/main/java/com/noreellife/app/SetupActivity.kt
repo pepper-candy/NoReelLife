@@ -32,7 +32,6 @@ class SetupActivity : AppCompatActivity() {
         }
 
         bindSwitch(R.id.checkStories, prefs.allowStories) { prefs.allowStories = it }
-        bindSwitch(R.id.checkPostingStories, prefs.allowPostingStories) { prefs.allowPostingStories = it }
         bindSwitch(R.id.checkDms, prefs.allowDms) { prefs.allowDms = it }
         bindSwitch(R.id.checkOpeningReels, prefs.allowOpeningReels) { prefs.allowOpeningReels = it }
 

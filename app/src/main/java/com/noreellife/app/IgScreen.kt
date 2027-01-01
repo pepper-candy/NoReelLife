@@ -9,7 +9,6 @@ package com.noreellife.app
 enum class IgScreen {
     HOME_FEED,
     STORIES,
-    POSTING_STORY,
     DMS,
     REELS,
     /** A shared post or shared Reel opened from a DM, not a text message with a link. */

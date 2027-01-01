@@ -169,8 +169,6 @@ class InstagramGuardService : AccessibilityService() {
                 getString(R.string.warning_shared)
             screen == IgScreen.STORIES && !prefs.allowStories ->
                 getString(R.string.warning_stories)
-            screen == IgScreen.POSTING_STORY && !prefs.allowPostingStories ->
-                getString(R.string.warning_posting)
             screen == IgScreen.DMS && !prefs.allowDms ->
                 getString(R.string.warning_dms)
             else -> null

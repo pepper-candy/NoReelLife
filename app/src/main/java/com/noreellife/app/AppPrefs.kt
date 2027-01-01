@@ -24,10 +24,6 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_ALLOW_STORIES, true)
         set(value) = prefs.edit().putBoolean(KEY_ALLOW_STORIES, value).apply()
 
-    var allowPostingStories: Boolean
-        get() = prefs.getBoolean(KEY_ALLOW_POSTING_STORIES, true)
-        set(value) = prefs.edit().putBoolean(KEY_ALLOW_POSTING_STORIES, value).apply()
-
     var allowDms: Boolean
         get() = prefs.getBoolean(KEY_ALLOW_DMS, true)
         set(value) = prefs.edit().putBoolean(KEY_ALLOW_DMS, value).apply()
@@ -105,10 +101,10 @@ class AppPrefs(context: Context) {
     fun sessionIsActive(): Boolean = sessionRunning && remainingMillis() > 0L
 
     /**
-     * A "DMs session" means DMs are allowed, and stories / posting stories are not.
+     * A "DMs session" means DMs are allowed, and stories are not.
      * Home feed still stays allowed so the user can reach DMs.
      */
-    fun isDmFocusedSession(): Boolean = allowDms && !allowStories && !allowPostingStories
+    fun isDmFocusedSession(): Boolean = allowDms && !allowStories
 
     /**
      * Leave a Reel only when "No Reel should be clickable" is on.
@@ -138,7 +134,6 @@ class AppPrefs(context: Context) {
         prefs.edit()
             .putInt(KEY_DURATION_MINUTES, DEFAULT_DURATION_MINUTES)
             .putBoolean(KEY_ALLOW_STORIES, true)
-            .putBoolean(KEY_ALLOW_POSTING_STORIES, true)
             .putBoolean(KEY_ALLOW_DMS, true)
             .putBoolean(KEY_ALLOW_OPENING_REELS, false)
             .putBoolean(KEY_NO_REEL_CLICKABLE, true)
@@ -158,7 +153,6 @@ class AppPrefs(context: Context) {
 
         private const val KEY_DURATION_MINUTES = "duration_minutes"
         private const val KEY_ALLOW_STORIES = "allow_stories"
-        private const val KEY_ALLOW_POSTING_STORIES = "allow_posting_stories"
         private const val KEY_ALLOW_DMS = "allow_dms"
         private const val KEY_ALLOW_OPENING_REELS = "allow_opening_reels"
 
