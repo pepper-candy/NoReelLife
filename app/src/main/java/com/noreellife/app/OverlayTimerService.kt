@@ -22,7 +22,7 @@ import android.widget.TextView
 import androidx.core.app.NotificationCompat
 
 /**
- * Session reminder overlay: a pass-through rounded border, plus a small
+ * Session reminder overlay: a pass-through top alert bar, plus a small
  * floating clock the user can drag. Not a lock. Does not force-stop Instagram.
  */
 class OverlayTimerService : Service() {

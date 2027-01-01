@@ -52,6 +52,7 @@
     <string name="warning_stories">This looks like Stories.</string>
     <string name="warning_posting">This looks like posting a story.</string>
     <string name="warning_shared">This looks like a shared post or Reel.</string>
+    <string name="warning_dms">This looks like DMs.</string>
     <string name="warning_dismiss">Dismiss</string>
     <string name="warning_return">Return</string>
     <string name="guide_back_to_dms">Go back to DMs. The home feed stays allowed.</string>

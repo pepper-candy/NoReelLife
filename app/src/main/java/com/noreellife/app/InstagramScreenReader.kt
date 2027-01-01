@@ -6,8 +6,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 /**
  * Reads the Instagram screen and tries to tell the screens apart.
  *
- * Home tab wins: a Reel in the feed is still the home feed.
- * Reels means the Reels tab or a full-screen Reel viewer, not clips_tab on the bar.
+ * Home tab wins for the feed, including an inline Reel.
+ * A full-screen Reel viewer is Reels even if Home is still selected.
  */
 object InstagramScreenReader {
 
@@ -21,7 +21,12 @@ object InstagramScreenReader {
         val ids = bits.idsBlob
         val selectedTab = bits.selectedBottomTab
 
-        // Home must stay reachable. Do not treat it as Reels.
+        // A full-screen Reel viewer is Reels even if Home is still selected.
+        if (looksLikeFullScreenReelViewer(bits)) {
+            return IgScreen.REELS
+        }
+
+        // Home must stay reachable. An inline feed Reel is still the home feed.
         if (selectedTab == "home") {
             return IgScreen.HOME_FEED
         }
@@ -114,6 +119,14 @@ object InstagramScreenReader {
         return ids.contains("clips_viewer")
     }
 
+    private fun looksLikeFullScreenReelViewer(bits: Bits): Boolean {
+        val ids = bits.idsBlob
+        if (ids.contains("clips_viewer")) return true
+        if (bits.hasTopBack && bits.hasTopReelsTitle) return true
+        // Viewer comment bar, not the inline "Add a comment" under a feed post.
+        return bits.hasFullScreenCommentBar && (bits.hasTopBack || ids.contains("clips_"))
+    }
+
     private fun looksLikeStories(blob: String, ids: String, selectedTab: String?): Boolean {
         if (selectedTab == "reels" || selectedTab == "home") return false
         if (ids.contains("reel_viewer") && !ids.contains("clips_viewer")) return true
@@ -143,7 +156,10 @@ object InstagramScreenReader {
         val blob: String,
         val idsBlob: String,
         val selectedBottomTab: String?,
-        val topTitle: String
+        val topTitle: String,
+        val hasTopBack: Boolean,
+        val hasTopReelsTitle: Boolean,
+        val hasFullScreenCommentBar: Boolean
     )
 
     private fun collect(root: AccessibilityNodeInfo): Bits {
@@ -154,15 +170,19 @@ object InstagramScreenReader {
         root.getBoundsInScreen(rootBounds)
         val bottomLine = rootBounds.top + (rootBounds.height() * 0.82).toInt()
         val topLine = rootBounds.top + (rootBounds.height() * 0.18).toInt()
+        val screenBottom = rootBounds.bottom
+        val wideEnough = (rootBounds.width() * 0.7).toInt()
         var topTitle = ""
+        var hasTopBack = false
+        var hasTopReelsTitle = false
+        var hasFullScreenCommentBar = false
 
         walk(root, 0, 14) { node ->
             node.text?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
             node.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
             node.hintText?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
-            node.viewIdResourceName?.let { id ->
-                if (id.isNotBlank()) ids.add(id.lowercase())
-            }
+            val id = node.viewIdResourceName?.lowercase().orEmpty()
+            if (id.isNotBlank()) ids.add(id)
             val bounds = Rect()
             node.getBoundsInScreen(bounds)
             if (node.isSelected) {
@@ -172,6 +192,19 @@ object InstagramScreenReader {
                 }
             }
             val titleText = node.text?.toString().orEmpty()
+            val desc = node.contentDescription?.toString().orEmpty()
+            if (bounds.top <= topLine) {
+                val topLabel = "$titleText $desc".lowercase()
+                if (topLabel.contains("back") ||
+                    topLabel.contains("navigate up") ||
+                    topLabel.contains("返回")
+                ) {
+                    hasTopBack = true
+                }
+                if (topLabel.contains("reels") || topLabel == "视频") {
+                    hasTopReelsTitle = true
+                }
+            }
             if (topTitle.isEmpty() &&
                 titleText.isNotBlank() &&
                 bounds.top <= topLine &&
@@ -179,11 +212,32 @@ object InstagramScreenReader {
             ) {
                 topTitle = titleText.lowercase()
             }
+            val commentLike = id.contains("comment_composer") ||
+                (id.contains("clips_") && id.contains("comment")) ||
+                titleText.lowercase().contains("add a comment") ||
+                titleText.contains("添加评论")
+            if (commentLike &&
+                bounds.width() >= wideEnough &&
+                bounds.bottom >= screenBottom - (rootBounds.height() * 0.18).toInt()
+            ) {
+                hasFullScreenCommentBar = true
+            }
         }
 
         val blob = texts.joinToString("\n").lowercase()
         val idsBlob = ids.joinToString("\n")
-        return Bits(blob, idsBlob, normalizeTab(selectedTabs), topTitle)
+        if (topTitle.contains("reels") || topTitle == "视频") {
+            hasTopReelsTitle = true
+        }
+        return Bits(
+            blob,
+            idsBlob,
+            normalizeTab(selectedTabs),
+            topTitle,
+            hasTopBack,
+            hasTopReelsTitle,
+            hasFullScreenCommentBar
+        )
     }
 
     private fun normalizeTab(labels: List<String>): String? {

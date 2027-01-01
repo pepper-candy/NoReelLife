@@ -28,6 +28,7 @@ class InstagramGuardService : AccessibilityService() {
     private var previousScreen: IgScreen = IgScreen.OTHER
     private var lastEventAt = 0L
     private var dismissedFor: IgScreen? = null
+    @Volatile
     private var warningView: android.view.View? = null
 
     override fun onServiceConnected() {
@@ -38,14 +39,7 @@ class InstagramGuardService : AccessibilityService() {
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
-        val view = warningView
-        warningView = null
-        if (view != null) {
-            try {
-                (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
-            } catch (_: Exception) {
-            }
-        }
+        removeWarningNow()
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -57,7 +51,12 @@ class InstagramGuardService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg != AppPrefs.INSTAGRAM_PACKAGE && pkg != AppPrefs.INSTAGRAM_LITE_PACKAGE) return
+        if (pkg != AppPrefs.INSTAGRAM_PACKAGE &&
+            pkg != AppPrefs.INSTAGRAM_LITE_PACKAGE &&
+            pkg != packageName
+        ) {
+            return
+        }
 
         val now = SystemClock.uptimeMillis()
         if (now - lastEventAt < 180L) return
@@ -72,11 +71,19 @@ class InstagramGuardService : AccessibilityService() {
             return
         }
 
-        val root: AccessibilityNodeInfo = rootInActiveWindow ?: return
+        val borrowed = resolveInstagramRoot() ?: return
+        val root = borrowed.node
         val screen = try {
             InstagramScreenReader.classify(root, previousScreen, prefs.dmLinkIsNormalMessage)
         } catch (_: Exception) {
             IgScreen.OTHER
+        } finally {
+            if (borrowed.recycleAfter) {
+                try {
+                    root.recycle()
+                } catch (_: Exception) {
+                }
+            }
         }
 
         if (screen != previousScreen) {
@@ -87,15 +94,51 @@ class InstagramGuardService : AccessibilityService() {
         previousScreen = screen
     }
 
+    private fun resolveInstagramRoot(): BorrowedRoot? {
+        val active = rootInActiveWindow
+        if (isInstagramPkg(active?.packageName)) {
+            return BorrowedRoot(active!!, recycleAfter = false)
+        }
+        val windows = try {
+            windows
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        for (window in windows) {
+            val root = try {
+                window.root
+            } catch (_: Exception) {
+                null
+            } ?: continue
+            if (isInstagramPkg(root.packageName)) {
+                return BorrowedRoot(root, recycleAfter = true)
+            }
+            try {
+                root.recycle()
+            } catch (_: Exception) {
+            }
+        }
+        return null
+    }
+
+    private fun isInstagramPkg(pkg: CharSequence?): Boolean {
+        val name = pkg?.toString() ?: return false
+        return name == AppPrefs.INSTAGRAM_PACKAGE || name == AppPrefs.INSTAGRAM_LITE_PACKAGE
+    }
+
     private fun applyRules(screen: IgScreen) {
-        if (screen == IgScreen.DMS) {
+        if (screen == IgScreen.DMS && prefs.allowDms) {
             SessionUiState.guideMessage = null
             hideWarningInternal()
             dismissedFor = null
             return
         }
 
-        maybeGuideToDms()
+        if (screen != IgScreen.DMS) {
+            maybeGuideToDms()
+        } else {
+            SessionUiState.guideMessage = null
+        }
 
         if (screen == IgScreen.HOME_FEED) {
             hideWarningInternal()
@@ -105,6 +148,7 @@ class InstagramGuardService : AccessibilityService() {
 
         val prohibited = prohibitedReason(screen)
         if (prohibited == null) {
+            if (screen == IgScreen.OTHER && warningView != null) return
             hideWarningInternal()
             if (dismissedFor != null && dismissedFor != screen) {
                 dismissedFor = null
@@ -127,6 +171,8 @@ class InstagramGuardService : AccessibilityService() {
                 getString(R.string.warning_stories)
             screen == IgScreen.POSTING_STORY && !prefs.allowPostingStories ->
                 getString(R.string.warning_posting)
+            screen == IgScreen.DMS && !prefs.allowDms ->
+                getString(R.string.warning_dms)
             else -> null
         }
     }
@@ -152,15 +198,15 @@ class InstagramGuardService : AccessibilityService() {
             }
             view.findViewById<MaterialButton>(R.id.buttonWarningReturn).setOnClickListener {
                 Log.d(TAG, "warning return screen=$screen")
-                dismissedFor = screen
-                hideWarningInternal()
-                performGlobalAction(GLOBAL_ACTION_BACK)
+                removeWarningNow()
+                main.post { performGlobalAction(GLOBAL_ACTION_BACK) }
             }
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT
             )
             try {
@@ -174,15 +220,22 @@ class InstagramGuardService : AccessibilityService() {
     }
 
     private fun hideWarningInternal() {
-        main.post {
-            val view = warningView ?: return@post
-            try {
-                (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
-            } catch (_: Exception) {
-            }
-            warningView = null
+        main.post { removeWarningNow() }
+    }
+
+    private fun removeWarningNow() {
+        val view = warningView ?: return
+        warningView = null
+        try {
+            (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
+        } catch (_: Exception) {
         }
     }
+
+    private data class BorrowedRoot(
+        val node: AccessibilityNodeInfo,
+        val recycleAfter: Boolean
+    )
 
     companion object {
         private const val TAG = "NoReelLifeGuard"
