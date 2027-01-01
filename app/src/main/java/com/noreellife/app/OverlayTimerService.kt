@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -33,6 +34,9 @@ class OverlayTimerService : Service() {
     private var borderView: OverlayTimerView? = null
     private var clockView: View? = null
     private var clockParams: WindowManager.LayoutParams? = null
+    private var coverView: View? = null
+    private var coverParams: WindowManager.LayoutParams? = null
+    private val lastCover = Rect()
     private var dragStartX = 0f
     private var dragStartY = 0f
     private var dragParamX = 0
@@ -59,6 +63,7 @@ class OverlayTimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = AppPrefs(this)
+        instance = this
         createChannel()
     }
 
@@ -84,6 +89,7 @@ class OverlayTimerService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         hideOverlay()
+        if (instance === this) instance = null
         super.onDestroy()
     }
 
@@ -219,7 +225,75 @@ class OverlayTimerService : Service() {
         }
     }
 
+    private fun showFeedCoverInternal(bounds: Rect): Boolean {
+        if (!PermissionHelper.canDrawOverlay(this)) return false
+        if (bounds.height() < dp(24)) return false
+        val wm = windowManager ?: (getSystemService(WINDOW_SERVICE) as WindowManager).also {
+            windowManager = it
+        }
+        val existing = coverView
+        val params = coverParams
+        if (existing != null && params != null) {
+            if (bounds == lastCover) return true
+            FeedCover.place(params, bounds)
+            try {
+                wm.updateViewLayout(existing, params)
+                lastCover.set(bounds)
+                return true
+            } catch (_: Exception) {
+            }
+        }
+        hideFeedCoverInternal()
+        val view = View(this)
+        FeedCover.bind(view)
+        val next = FeedCover.params(wm, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, bounds)
+        return try {
+            wm.addView(view, next)
+            coverView = view
+            coverParams = next
+            lastCover.set(bounds)
+            restackClock(wm)
+            true
+        } catch (_: Exception) {
+            if (Build.VERSION.SDK_INT >= 31) {
+                next.flags = next.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
+            }
+            try {
+                wm.addView(view, next)
+                coverView = view
+                coverParams = next
+                lastCover.set(bounds)
+                restackClock(wm)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    private fun restackClock(wm: WindowManager) {
+        val clock = clockView ?: return
+        val params = clockParams ?: return
+        try {
+            wm.removeView(clock)
+            wm.addView(clock, params)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun hideFeedCoverInternal() {
+        val view = coverView ?: return
+        try {
+            windowManager?.removeView(view)
+        } catch (_: Exception) {
+        }
+        coverView = null
+        coverParams = null
+        lastCover.setEmpty()
+    }
+
     private fun hideOverlay() {
+        hideFeedCoverInternal()
         val wm = windowManager
         try {
             borderView?.let { wm?.removeView(it) }
@@ -298,6 +372,9 @@ class OverlayTimerService : Service() {
         private const val NOTIFICATION_ID = 41
         private const val ACTION_STOP = "com.noreellife.app.STOP_OVERLAY"
 
+        @Volatile
+        private var instance: OverlayTimerService? = null
+
         fun start(context: Context) {
             val intent = Intent(context, OverlayTimerService::class.java)
             ContextCompatStart.start(context, intent)
@@ -305,6 +382,14 @@ class OverlayTimerService : Service() {
 
         fun stop(context: Context) {
             context.stopService(Intent(context, OverlayTimerService::class.java))
+        }
+
+        fun showFeedCover(bounds: Rect): Boolean {
+            return instance?.showFeedCoverInternal(bounds) ?: false
+        }
+
+        fun hideFeedCover() {
+            instance?.hideFeedCoverInternal()
         }
     }
 }

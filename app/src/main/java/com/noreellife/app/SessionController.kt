@@ -28,6 +28,7 @@ class SessionController(private val context: Context) {
         OverlayTimerService.stop(context)
         SessionUiState.guideMessage = null
         InstagramGuardService.hideWarning()
+        InstagramGuardService.hideFeedCover()
     }
 
     /**
@@ -42,6 +43,7 @@ class SessionController(private val context: Context) {
         OverlayTimerService.stop(context)
         SessionUiState.guideMessage = null
         InstagramGuardService.hideWarning()
+        InstagramGuardService.hideFeedCover()
         openNoReelLife()
     }
 

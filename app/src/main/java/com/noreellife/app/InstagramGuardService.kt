@@ -2,12 +2,15 @@ package com.noreellife.app
 
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
+import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -30,6 +33,9 @@ class InstagramGuardService : AccessibilityService() {
     private var dismissedFor: IgScreen? = null
     @Volatile
     private var warningView: android.view.View? = null
+    private var coverView: View? = null
+    private var coverParams: WindowManager.LayoutParams? = null
+    private val lastCover = Rect()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -40,6 +46,7 @@ class InstagramGuardService : AccessibilityService() {
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
         removeWarningNow()
+        hideFeedCoverNow()
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -68,15 +75,16 @@ class InstagramGuardService : AccessibilityService() {
             }
             SessionUiState.guideMessage = null
             hideWarningInternal()
+            hideFeedCover()
             return
         }
 
         val borrowed = resolveInstagramRoot() ?: return
         val root = borrowed.node
-        val screen = try {
+        val read = try {
             InstagramScreenReader.classify(root, previousScreen, prefs.dmLinkIsNormalMessage)
         } catch (_: Exception) {
-            IgScreen.OTHER
+            InstagramScreenReader.ScreenRead(IgScreen.OTHER, Rect())
         } finally {
             if (borrowed.recycleAfter) {
                 try {
@@ -85,12 +93,13 @@ class InstagramGuardService : AccessibilityService() {
                 }
             }
         }
+        val screen = read.screen
 
         if (screen != previousScreen) {
             Log.d(TAG, "screen=$screen previous=$previousScreen")
         }
 
-        applyRules(screen)
+        applyRules(screen, read.feedCover)
         previousScreen = screen
     }
 
@@ -126,7 +135,13 @@ class InstagramGuardService : AccessibilityService() {
         return name == AppPrefs.INSTAGRAM_PACKAGE || name == AppPrefs.INSTAGRAM_LITE_PACKAGE
     }
 
-    private fun applyRules(screen: IgScreen) {
+    private fun applyRules(screen: IgScreen, feedCover: Rect) {
+        if (screen == IgScreen.HOME_FEED) {
+            showFeedCover(feedCover)
+        } else {
+            hideFeedCover()
+        }
+
         if (screen == IgScreen.DMS && prefs.allowDms) {
             SessionUiState.guideMessage = null
             hideWarningInternal()
@@ -217,6 +232,74 @@ class InstagramGuardService : AccessibilityService() {
         }
     }
 
+    private fun showFeedCover(bounds: Rect) {
+        main.post {
+            if (OverlayTimerService.showFeedCover(bounds)) {
+                hideFeedCoverNow()
+                return@post
+            }
+            showA11yFeedCover(bounds)
+        }
+    }
+
+    private fun hideFeedCover() {
+        OverlayTimerService.hideFeedCover()
+        main.post { hideFeedCoverNow() }
+    }
+
+    private fun showA11yFeedCover(bounds: Rect) {
+        if (bounds.height() < 24) return
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val existing = coverView
+        val params = coverParams
+        if (existing != null && params != null) {
+            if (bounds == lastCover) return
+            FeedCover.place(params, bounds)
+            try {
+                wm.updateViewLayout(existing, params)
+                lastCover.set(bounds)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        hideFeedCoverNow()
+        val view = View(this)
+        FeedCover.bind(view)
+        val next = FeedCover.params(
+            wm,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            bounds
+        )
+        try {
+            wm.addView(view, next)
+            coverView = view
+            coverParams = next
+            lastCover.set(bounds)
+        } catch (_: Exception) {
+            if (Build.VERSION.SDK_INT >= 31) {
+                next.flags = next.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
+            }
+            try {
+                wm.addView(view, next)
+                coverView = view
+                coverParams = next
+                lastCover.set(bounds)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun hideFeedCoverNow() {
+        val view = coverView ?: return
+        try {
+            (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
+        } catch (_: Exception) {
+        }
+        coverView = null
+        coverParams = null
+        lastCover.setEmpty()
+    }
+
     private fun hideWarningInternal() {
         main.post { removeWarningNow() }
     }
@@ -245,6 +328,11 @@ class InstagramGuardService : AccessibilityService() {
 
         fun hideWarning() {
             instance?.hideWarningInternal()
+        }
+
+        fun hideFeedCover() {
+            instance?.hideFeedCover()
+            OverlayTimerService.hideFeedCover()
         }
     }
 }

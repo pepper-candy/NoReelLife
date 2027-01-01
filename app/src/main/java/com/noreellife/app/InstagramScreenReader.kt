@@ -16,11 +16,16 @@ object InstagramScreenReader {
     private const val MAX_WALK_DEPTH = 24
     private const val MAX_WALK_NODES = 350
 
+    data class ScreenRead(
+        val screen: IgScreen,
+        val feedCover: Rect
+    )
+
     fun classify(
         root: AccessibilityNodeInfo,
         previous: IgScreen,
         dmLinkIsNormalMessage: Boolean
-    ): IgScreen {
+    ): ScreenRead {
         val bits = collect(root)
         val blob = bits.blob
         val ids = bits.idsBlob
@@ -34,7 +39,7 @@ object InstagramScreenReader {
                 "hasFullScreenCommentBar=${bits.hasFullScreenCommentBar} " +
                 "hasBottomNav=${bits.hasBottomNav} screen=$screen"
         )
-        return screen
+        return ScreenRead(screen, feedCoverRect(bits))
     }
 
     private fun classifyFromBits(
@@ -180,7 +185,10 @@ object InstagramScreenReader {
         val hasTopFriends: Boolean,
         val hasFullScreenCommentBar: Boolean,
         val hasBottomNav: Boolean,
-        val hasReelOverlay: Boolean
+        val hasReelOverlay: Boolean,
+        val rootBounds: Rect,
+        val storiesBottom: Int,
+        val tabTop: Int
     )
 
     private fun collect(root: AccessibilityNodeInfo): Bits {
@@ -199,6 +207,10 @@ object InstagramScreenReader {
         var hasFullScreenCommentBar = false
         var hasBottomNav = false
         var hasReelOverlay = false
+        var storiesBottom = 0
+        var tabTop = Int.MAX_VALUE
+        val tabBand = rootBounds.top + (rootBounds.height() * 0.75).toInt()
+        val storiesBand = rootBounds.top + (rootBounds.height() * 0.40).toInt()
 
         walk(root, 0, MAX_WALK_DEPTH, WalkBudget(MAX_WALK_NODES)) { node ->
             node.text?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
@@ -218,6 +230,14 @@ object InstagramScreenReader {
                     if (node.isSelected) selectedTabs.add(label)
                     if (isBottomTabLabel(label)) hasBottomNav = true
                 }
+            }
+            if (bounds.top >= tabBand && isBottomTabLabel("$desc $titleText")) {
+                if (bounds.top < tabTop) tabTop = bounds.top
+            }
+            if (isStoryTray(id, labelBlob, bounds, rootBounds, storiesBand) &&
+                bounds.bottom > storiesBottom
+            ) {
+                storiesBottom = bounds.bottom
             }
             if (bounds.top <= topLine) {
                 if (labelBlob.contains("back") ||
@@ -269,8 +289,38 @@ object InstagramScreenReader {
             hasTopFriends,
             hasFullScreenCommentBar,
             hasBottomNav,
-            hasReelOverlay
+            hasReelOverlay,
+            rootBounds,
+            storiesBottom,
+            tabTop
         )
+    }
+
+    private fun feedCoverRect(bits: Bits): Rect {
+        val root = bits.rootBounds
+        val gap = 4
+        val estimatedTop = root.top + (root.height() * 0.32).toInt()
+        val estimatedBottom = root.top + (root.height() * 0.82).toInt()
+        val top = if (bits.storiesBottom > root.top) bits.storiesBottom + gap else estimatedTop
+        val bottom = if (bits.tabTop < root.bottom) bits.tabTop - gap else estimatedBottom
+        val coverTop = top.coerceAtMost(bottom - 1)
+        val coverBottom = bottom.coerceAtLeast(coverTop + 1)
+        return Rect(root.left, coverTop, root.right, coverBottom)
+    }
+
+    private fun isStoryTray(
+        id: String,
+        labelBlob: String,
+        bounds: Rect,
+        rootBounds: Rect,
+        storiesBand: Int
+    ): Boolean {
+        if (bounds.top > storiesBand) return false
+        if (bounds.height() > rootBounds.height() * 0.35f) return false
+        if (labelBlob.contains("your story") || labelBlob.contains("你的故事")) return true
+        return id.contains("stories_tray") ||
+            id.contains("story_tray") ||
+            id.contains("reel_ring")
     }
 
     private fun isAddCommentLabel(raw: String): Boolean {
