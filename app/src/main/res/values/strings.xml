@@ -12,7 +12,6 @@
     <string name="permission_ready">Enabled</string>
     <string name="permission_needed">Needs access</string>
 
-    <string name="setup_title">Session</string>
     <string name="duration_label">Duration</string>
     <string name="duration_minutes">%d min</string>
     <string name="minus">−</string>
@@ -20,7 +19,6 @@
     <string name="allow_stories">Stories</string>
     <string name="allow_dms">DMs</string>
     <string name="allow_opening_reels">Reels</string>
-    <string name="save_and_start">Start session</string>
     <string name="back">Back</string>
 
     <string name="settings_title">Settings</string>
@@ -28,9 +26,9 @@
     <string name="setting_dm_link_normal">DM links are normal</string>
     <string name="setting_shared_reel_spam">Shared Reel is spam</string>
     <string name="setting_overlay_soft">Border timer</string>
-    <string name="setting_guide_soft">Guide back to DMs</string>
     <string name="setting_hide_bait">Hide bait notifications</string>
     <string name="setting_keep_useful">Keep DM notifications</string>
+    <string name="setting_debug_snapshots">Snapshots</string>
 
     <string name="permissions_title">Permissions</string>
     <string name="needed_accessibility">Needs Accessibility to watch Instagram screens.</string>
@@ -53,8 +51,6 @@
     <string name="warning_dms">This looks like DMs.</string>
     <string name="warning_dismiss">Dismiss</string>
     <string name="warning_return">Return</string>
-    <string name="guide_back_to_dms">Go back to DMs. The home feed stays allowed.</string>
-    <string name="overlay_time">%1$d:%2$02d left</string>
     <string name="overlay_clock_time">%1$d:%2$02d</string>
     <string name="session_notification_channel">Session timer</string>
     <string name="session_notification_title">NoReelLife session</string>

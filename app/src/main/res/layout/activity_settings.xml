@@ -77,13 +77,6 @@
                     android:text="@string/setting_overlay_soft" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchGuideSoft"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="52dp"
-                    android:text="@string/setting_guide_soft" />
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/switchHideBait"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -96,6 +89,13 @@
                     android:layout_height="wrap_content"
                     android:minHeight="52dp"
                     android:text="@string/setting_keep_useful" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchDebugSnapshots"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
+                    android:text="@string/setting_debug_snapshots" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>

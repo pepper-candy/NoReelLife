@@ -48,18 +48,6 @@ class SettingsActivity : AppCompatActivity() {
                 PermissionHelper.openGuide(this, PermissionHelper.FOCUS_OVERLAY)
             }
         }
-        bindSwitch(R.id.switchGuideSoft, prefs.guideBackToDmsIsSoftReminder) {
-            prefs.guideBackToDmsIsSoftReminder = it
-            if (!it) SessionUiState.guideMessage = null
-            if (it) {
-                when {
-                    !PermissionHelper.isAccessibilityOn(this) ->
-                        PermissionHelper.openGuide(this, PermissionHelper.FOCUS_ACCESSIBILITY)
-                    !PermissionHelper.canDrawOverlay(this) ->
-                        PermissionHelper.openGuide(this, PermissionHelper.FOCUS_OVERLAY)
-                }
-            }
-        }
         bindSwitch(R.id.switchHideBait, prefs.hideBaitNotifications) {
             prefs.hideBaitNotifications = it
             if (it && !PermissionHelper.isNotificationListenerOn(this)) {
@@ -70,6 +58,14 @@ class SettingsActivity : AppCompatActivity() {
             prefs.keepUsefulNotifications = it
             if (!it && !PermissionHelper.isNotificationListenerOn(this)) {
                 PermissionHelper.openGuide(this, PermissionHelper.FOCUS_NOTIFICATION)
+            }
+        }
+        bindSwitch(R.id.switchDebugSnapshots, prefs.debugSnapshots) {
+            prefs.debugSnapshots = it
+            if (it) {
+                InstagramGuardService.showDebugFlag()
+            } else {
+                InstagramGuardService.hideDebugFlag()
             }
         }
 

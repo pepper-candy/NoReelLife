@@ -53,9 +53,6 @@ class InstagramGuardService : AccessibilityService() {
         super.onServiceConnected()
         prefs = AppPrefs(this)
         instance = this
-        if (prefs.sessionIsActive()) {
-            main.post { showDebugFlag() }
-        }
     }
 
     override fun onDestroy() {
@@ -95,8 +92,10 @@ class InstagramGuardService : AccessibilityService() {
             return
         }
 
-        if (flagView == null) {
+        if (prefs.debugSnapshots && flagView == null) {
             main.post { showDebugFlag() }
+        } else if (!prefs.debugSnapshots) {
+            hideDebugFlag()
         }
 
         val borrowed = resolveInstagramRoot() ?: return
@@ -315,7 +314,7 @@ class InstagramGuardService : AccessibilityService() {
     }
 
     private fun showDebugFlag() {
-        if (!prefs.sessionIsActive()) {
+        if (!prefs.sessionIsActive() || !prefs.debugSnapshots) {
             hideDebugFlag()
             return
         }

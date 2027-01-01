@@ -149,9 +149,14 @@ class StartActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.buttonStopSession).visibility =
             if (running) View.VISIBLE else View.GONE
 
-        val snapshot = prefs.debugLatest
-        findViewById<TextView>(R.id.textDebugSnapshot).text =
-            snapshot.ifBlank { getString(R.string.debug_snapshot_empty) }
+        val showSnapshots = prefs.debugSnapshots
+        findViewById<View>(R.id.cardDebug).visibility =
+            if (showSnapshots) View.VISIBLE else View.GONE
+        if (showSnapshots) {
+            val snapshot = prefs.debugLatest
+            findViewById<TextView>(R.id.textDebugSnapshot).text =
+                snapshot.ifBlank { getString(R.string.debug_snapshot_empty) }
+        }
     }
 
     private fun copyLatestSnapshot() {

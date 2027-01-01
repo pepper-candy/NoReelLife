@@ -20,14 +20,12 @@ class SessionController(private val context: Context) {
     fun startSession() {
         prefs.startSessionClock()
         OverlayTimerService.start(context)
-        InstagramGuardService.showDebugFlag()
         openInstagram()
     }
 
     fun stopSession() {
         prefs.stopSessionClock()
         OverlayTimerService.stop(context)
-        SessionUiState.guideMessage = null
         InstagramGuardService.hideWarning()
         InstagramGuardService.hideFeedCover()
         InstagramGuardService.hideDebugFlag()
@@ -43,7 +41,6 @@ class SessionController(private val context: Context) {
         if (!prefs.sessionRunning) return
         prefs.stopSessionClock()
         OverlayTimerService.stop(context)
-        SessionUiState.guideMessage = null
         InstagramGuardService.hideWarning()
         InstagramGuardService.hideFeedCover()
         InstagramGuardService.hideDebugFlag()
@@ -74,13 +71,4 @@ class SessionController(private val context: Context) {
         )
         context.startActivity(intent)
     }
-}
-
-/**
- * Tiny shared notes for the overlay, such as "go back to DMs".
- * This is only a reminder. It never blocks the home feed.
- */
-object SessionUiState {
-    @Volatile
-    var guideMessage: String? = null
 }

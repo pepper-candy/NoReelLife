@@ -215,7 +215,6 @@ class OverlayTimerService : Service() {
         borderView?.setRemaining(remaining, sessionTotalMillis())
         val view = clockView ?: return
         view.findViewById<TextView>(R.id.textClock).text = formatTime(remaining)
-        view.findViewById<TextView>(R.id.textGuide).visibility = View.GONE
     }
 
     private fun showFeedCoverInternal(bounds: Rect): Boolean {

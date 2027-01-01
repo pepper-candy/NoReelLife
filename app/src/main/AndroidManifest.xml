@@ -35,11 +35,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Choose what this session allows and how long it lasts. -->
-        <activity
-            android:name=".SetupActivity"
-            android:exported="false" />
-
         <activity
             android:name=".InceptionActivity"
             android:exported="false" />

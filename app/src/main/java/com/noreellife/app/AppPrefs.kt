@@ -55,11 +55,6 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_OVERLAY_TIMER_IS_SOFT, true)
         set(value) = prefs.edit().putBoolean(KEY_OVERLAY_TIMER_IS_SOFT, value).apply()
 
-    // Guide back to DMs is a soft reminder, not a lock off the home feed.
-    var guideBackToDmsIsSoftReminder: Boolean
-        get() = prefs.getBoolean(KEY_GUIDE_TO_DMS_IS_SOFT, true)
-        set(value) = prefs.edit().putBoolean(KEY_GUIDE_TO_DMS_IS_SOFT, value).apply()
-
     // Hide bait notifications (Reels, "someone liked your post") during a session.
     var hideBaitNotifications: Boolean
         get() = prefs.getBoolean(KEY_HIDE_BAIT_NOTIFICATIONS, true)
@@ -69,6 +64,10 @@ class AppPrefs(context: Context) {
     var keepUsefulNotifications: Boolean
         get() = prefs.getBoolean(KEY_KEEP_USEFUL_NOTIFICATIONS, true)
         set(value) = prefs.edit().putBoolean(KEY_KEEP_USEFUL_NOTIFICATIONS, value).apply()
+
+    var debugSnapshots: Boolean
+        get() = prefs.getBoolean(KEY_DEBUG_SNAPSHOTS, false)
+        set(value) = prefs.edit().putBoolean(KEY_DEBUG_SNAPSHOTS, value).apply()
 
     // --- Running session ---
 
@@ -131,12 +130,6 @@ class AppPrefs(context: Context) {
     fun sessionIsActive(): Boolean = sessionRunning && remainingMillis() > 0L
 
     /**
-     * A "DMs session" means DMs are allowed, and stories are not.
-     * Home feed still stays allowed so the user can reach DMs.
-     */
-    fun isDmFocusedSession(): Boolean = allowDms && !allowStories
-
-    /**
      * Leave a Reel only when "No Reel should be clickable" is on.
      * Turning that setting off must allow Reels, even if session setup
      * has "Opening Reels" unchecked.
@@ -170,9 +163,9 @@ class AppPrefs(context: Context) {
             .putBoolean(KEY_DM_LINK_IS_NORMAL, true)
             .putBoolean(KEY_SHARED_REEL_IN_DM_IS_SPAM, true)
             .putBoolean(KEY_OVERLAY_TIMER_IS_SOFT, true)
-            .putBoolean(KEY_GUIDE_TO_DMS_IS_SOFT, true)
             .putBoolean(KEY_HIDE_BAIT_NOTIFICATIONS, true)
             .putBoolean(KEY_KEEP_USEFUL_NOTIFICATIONS, true)
+            .putBoolean(KEY_DEBUG_SNAPSHOTS, false)
             .putBoolean(KEY_INITIALIZED, true)
             .apply()
     }
@@ -190,9 +183,9 @@ class AppPrefs(context: Context) {
         private const val KEY_DM_LINK_IS_NORMAL = "dm_link_is_normal"
         private const val KEY_SHARED_REEL_IN_DM_IS_SPAM = "shared_reel_in_dm_is_spam"
         private const val KEY_OVERLAY_TIMER_IS_SOFT = "overlay_timer_is_soft"
-        private const val KEY_GUIDE_TO_DMS_IS_SOFT = "guide_to_dms_is_soft"
         private const val KEY_HIDE_BAIT_NOTIFICATIONS = "hide_bait_notifications"
         private const val KEY_KEEP_USEFUL_NOTIFICATIONS = "keep_useful_notifications"
+        private const val KEY_DEBUG_SNAPSHOTS = "debug_snapshots"
 
         private const val KEY_SESSION_RUNNING = "session_running"
         private const val KEY_SESSION_ENDS_AT = "session_ends_at"
