@@ -4,7 +4,7 @@ NoReelLife is an Android app that helps you use Instagram for a limited time wit
 
 It cannot force-stop Instagram or any other app. Those apps may keep running in the background.
 
-This first release is meant for installing the APK from GitHub and trying it on a phone.
+Install the APK from GitHub Releases onto a phone.
 
 ## Instagram sessions
 
@@ -58,7 +58,7 @@ On Vivo phones, also turn on Autostart and unrestricted battery for NoReelLife s
 4. Open the downloaded APK and install NoReelLife.
 5. Open the app, tap **Permissions**, and turn on the ones you want before you start a session.
 
-If you already had an older build installed, you can install this one over it as long as it is signed the same way. This first test APK is a **debug** build unless the release notes say otherwise.
+If you already had an older build installed, you can install this one over it as long as it is signed the same way. The published APK is **debug-signed** unless the release notes say otherwise.
 
 ## What this app does not do
 
