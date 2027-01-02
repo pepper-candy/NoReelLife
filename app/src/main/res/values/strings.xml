@@ -8,7 +8,19 @@
     <string name="session_idle">Ready</string>
     <string name="session_running">%1$d:%2$02d left</string>
     <string name="session_started">Session started</string>
+    <string name="session_running_for">%1$d:%2$02d left · %3$s</string>
     <string name="instagram_missing">Instagram is not installed</string>
+    <string name="instagram_label">Instagram</string>
+    <string name="other_apps">Other apps</string>
+    <string name="other_apps_title">Other apps</string>
+    <string name="other_apps_hint">Pick an installed app. The session is only a timer overlay. It does not force-stop that app.</string>
+    <string name="other_apps_search">Search apps</string>
+    <string name="other_apps_empty">No launchable apps found.</string>
+    <string name="other_apps_loading">Loading apps…</string>
+    <string name="other_apps_icon">App icon</string>
+    <string name="other_apps_start">Start app session</string>
+    <string name="other_apps_timer_only">Timer only. Instagram screen controls stay off.</string>
+    <string name="other_app_missing">That app could not be opened</string>
     <string name="permission_ready">Enabled</string>
     <string name="permission_needed">Needs access</string>
 

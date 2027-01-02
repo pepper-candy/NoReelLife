@@ -68,6 +68,12 @@ class StartActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.buttonSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        findViewById<MaterialButton>(R.id.buttonOtherApps).setOnClickListener {
+            startActivity(Intent(this, OtherAppsActivity::class.java))
+        }
+        findViewById<MaterialButton>(R.id.buttonStartOtherApp).setOnClickListener {
+            startOtherAppSessionFromScreen()
+        }
         findViewById<MaterialButton>(R.id.buttonCopySnapshot).setOnClickListener {
             copyLatestSnapshot()
         }
@@ -82,6 +88,7 @@ class StartActivity : AppCompatActivity() {
             OverlayTimerService.start(this)
         }
         loadSetup()
+        showChosenOtherApp()
         showStatus()
         handler.removeCallbacks(refresh)
         handler.post(refresh)
@@ -93,6 +100,26 @@ class StartActivity : AppCompatActivity() {
     }
 
     private fun startSessionFromScreen() {
+        requestPostNotificationsIfNeeded()
+        session.startSession()
+        showStatus()
+        Toast.makeText(this, R.string.session_started, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun startOtherAppSessionFromScreen() {
+        val packageName = prefs.otherAppPackage
+        val label = prefs.otherAppLabel
+        if (packageName.isBlank()) {
+            startActivity(Intent(this, OtherAppsActivity::class.java))
+            return
+        }
+        requestPostNotificationsIfNeeded()
+        session.startOtherAppSession(packageName, label)
+        showStatus()
+        Toast.makeText(this, R.string.session_started, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun requestPostNotificationsIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33 && !PermissionHelper.canPostNotifications(this)) {
             ActivityCompat.requestPermissions(
                 this,
@@ -100,9 +127,6 @@ class StartActivity : AppCompatActivity() {
                 33
             )
         }
-        session.startSession()
-        showStatus()
-        Toast.makeText(this, R.string.session_started, Toast.LENGTH_SHORT).show()
     }
 
     private fun loadSetup() {
@@ -139,7 +163,12 @@ class StartActivity : AppCompatActivity() {
             val remaining = prefs.remainingMillis()
             val minutes = remaining / 60_000L
             val seconds = (remaining % 60_000L) / 1000L
-            getString(R.string.session_running, minutes, seconds)
+            if (prefs.sessionIsInstagram()) {
+                getString(R.string.session_running, minutes, seconds)
+            } else {
+                val name = prefs.sessionTargetLabel.ifBlank { prefs.otherAppLabel }
+                getString(R.string.session_running_for, minutes, seconds, name)
+            }
         } else {
             getString(R.string.session_idle)
         }
@@ -148,6 +177,8 @@ class StartActivity : AppCompatActivity() {
             if (running) View.GONE else View.VISIBLE
         findViewById<MaterialButton>(R.id.buttonStopSession).visibility =
             if (running) View.VISIBLE else View.GONE
+        findViewById<MaterialButton>(R.id.buttonStartOtherApp).visibility =
+            if (running || !prefs.hasChosenOtherApp()) View.GONE else View.VISIBLE
 
         val showSnapshots = prefs.debugSnapshots
         findViewById<View>(R.id.cardDebug).visibility =
@@ -157,6 +188,22 @@ class StartActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.textDebugSnapshot).text =
                 snapshot.ifBlank { getString(R.string.debug_snapshot_empty) }
         }
+    }
+
+    private fun showChosenOtherApp() {
+        val card = findViewById<View>(R.id.cardOtherApp)
+        val packageName = prefs.otherAppPackage
+        if (packageName.isBlank()) {
+            card.visibility = View.GONE
+            return
+        }
+        card.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.textOtherAppName).text =
+            prefs.otherAppLabel.ifBlank { packageName }
+        val icon = InstalledApps.loadIcon(this, packageName)
+        findViewById<ImageView>(R.id.imageChosenOtherApp).setImageDrawable(
+            icon ?: getDrawable(R.drawable.ic_app_icon)
+        )
     }
 
     private fun copyLatestSnapshot() {

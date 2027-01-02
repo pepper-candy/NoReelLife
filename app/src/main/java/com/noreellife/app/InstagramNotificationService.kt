@@ -28,6 +28,7 @@ class InstagramNotificationService : NotificationListenerService() {
         if (sbn == null) return
         if (!::prefs.isInitialized) prefs = AppPrefs(this)
         if (!prefs.sessionIsActive()) return
+        if (!prefs.sessionIsInstagram()) return
 
         val pkg = sbn.packageName
         if (pkg != AppPrefs.INSTAGRAM_PACKAGE && pkg != AppPrefs.INSTAGRAM_LITE_PACKAGE) return

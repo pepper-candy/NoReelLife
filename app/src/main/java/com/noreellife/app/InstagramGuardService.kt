@@ -92,6 +92,14 @@ class InstagramGuardService : AccessibilityService() {
             return
         }
 
+        // Other-app sessions are overlay-timer only.
+        if (!prefs.sessionIsInstagram()) {
+            hideWarningInternal()
+            hideFeedCover()
+            hideDebugFlag()
+            return
+        }
+
         if (prefs.debugSnapshots && flagView == null) {
             main.post { showDebugFlag() }
         } else if (!prefs.debugSnapshots) {
