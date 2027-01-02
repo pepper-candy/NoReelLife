@@ -69,6 +69,26 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_DEBUG_SNAPSHOTS, false)
         set(value) = prefs.edit().putBoolean(KEY_DEBUG_SNAPSHOTS, value).apply()
 
+    // --- Other apps (timer-only sessions) ---
+
+    var otherAppPackage: String
+        get() = prefs.getString(KEY_OTHER_APP_PACKAGE, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_OTHER_APP_PACKAGE, value).apply()
+
+    var otherAppLabel: String
+        get() = prefs.getString(KEY_OTHER_APP_LABEL, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_OTHER_APP_LABEL, value).apply()
+
+    // Package being timed for the current session. Blank or Instagram means
+    // a normal Instagram session. Any other package is overlay-timer only.
+    var sessionTargetPackage: String
+        get() = prefs.getString(KEY_SESSION_TARGET_PACKAGE, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_SESSION_TARGET_PACKAGE, value).apply()
+
+    var sessionTargetLabel: String
+        get() = prefs.getString(KEY_SESSION_TARGET_LABEL, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_SESSION_TARGET_LABEL, value).apply()
+
     // --- Running session ---
 
     var sessionRunning: Boolean
@@ -130,6 +150,17 @@ class AppPrefs(context: Context) {
     fun sessionIsActive(): Boolean = sessionRunning && remainingMillis() > 0L
 
     /**
+     * True for a normal Instagram session.
+     * Other-app sessions only show the overlay timer.
+     */
+    fun sessionIsInstagram(): Boolean {
+        val pkg = sessionTargetPackage
+        return pkg.isEmpty() || isInstagramPackage(pkg)
+    }
+
+    fun hasChosenOtherApp(): Boolean = otherAppPackage.isNotBlank()
+
+    /**
      * Leave a Reel only when "No Reel should be clickable" is on.
      * Turning that setting off must allow Reels, even if session setup
      * has "Opening Reels" unchecked.
@@ -144,6 +175,8 @@ class AppPrefs(context: Context) {
     fun stopSessionClock() {
         sessionRunning = false
         sessionEndsAtMillis = 0L
+        sessionTargetPackage = ""
+        sessionTargetLabel = ""
     }
 
     /**
@@ -187,6 +220,11 @@ class AppPrefs(context: Context) {
         private const val KEY_KEEP_USEFUL_NOTIFICATIONS = "keep_useful_notifications"
         private const val KEY_DEBUG_SNAPSHOTS = "debug_snapshots"
 
+        private const val KEY_OTHER_APP_PACKAGE = "other_app_package"
+        private const val KEY_OTHER_APP_LABEL = "other_app_label"
+        private const val KEY_SESSION_TARGET_PACKAGE = "session_target_package"
+        private const val KEY_SESSION_TARGET_LABEL = "session_target_label"
+
         private const val KEY_SESSION_RUNNING = "session_running"
         private const val KEY_SESSION_ENDS_AT = "session_ends_at"
         private const val KEY_CLOCK_X = "clock_x"
@@ -202,5 +240,9 @@ class AppPrefs(context: Context) {
         const val DEFAULT_DURATION_MINUTES = 5
         const val INSTAGRAM_PACKAGE = "com.instagram.android"
         const val INSTAGRAM_LITE_PACKAGE = "com.instagram.lite"
+
+        fun isInstagramPackage(packageName: String): Boolean {
+            return packageName == INSTAGRAM_PACKAGE || packageName == INSTAGRAM_LITE_PACKAGE
+        }
     }
 }

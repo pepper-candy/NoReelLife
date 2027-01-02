@@ -9,19 +9,24 @@
     <!-- Our own "session running" notice, not Instagram's notifications. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Android 11+ needs this so we can find and open Instagram. -->
+    <!-- Android 11+ hides installed apps unless we declare queries.
+         Keep the Instagram package lookups, and also list launchable apps. -->
     <queries>
         <package android:name="com.instagram.android" />
         <package android:name="com.instagram.lite" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/ic_app_icon"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/ic_app_icon"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.NoReelLife">
 
@@ -46,6 +51,10 @@
 
         <activity
             android:name=".PermissionsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".OtherAppsActivity"
             android:exported="false" />
 
         <!-- Reads the Instagram screen and can show a warning on prohibited screens. -->
@@ -81,7 +90,7 @@
             android:stopWithTask="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Shows a session timer overlay while Instagram use is limited" />
+                android:value="Shows a session timer overlay while app use is limited" />
         </service>
     </application>
 

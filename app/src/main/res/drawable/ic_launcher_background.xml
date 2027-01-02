@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/primary" />
+    <!-- Warm purple → pink → orange → yellow. Original, not Instagram's camera. -->
+    <gradient
+        android:angle="135"
+        android:centerColor="#E1306C"
+        android:endColor="#FCAF45"
+        android:startColor="#833AB4"
+        android:type="linear" />
 </shape>
